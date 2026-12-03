@@ -13,11 +13,22 @@ export const CATEGORIES = [
   'Autre',
 ] as const;
 
+/** Points qu'un besoin peut rapporter, au choix de l'auteur. */
+export const POINT_CHOICES = [5, 10, 20, 30] as const;
+export const DEFAULT_POINTS = 10;
+
 export const needSchema = z
   .object({
     title: z.string().trim().min(4).max(120),
     description: z.string().trim().min(10).max(2000),
     category: z.enum(CATEGORIES),
+    points: z.coerce
+      .number()
+      .int()
+      .refine((value) => (POINT_CHOICES as readonly number[]).includes(value), {
+        message: 'Points : 5, 10, 20 ou 30',
+      })
+      .default(DEFAULT_POINTS),
     city: z.string().trim().max(80).optional().or(z.literal('')),
     startsAt: z.string().optional().or(z.literal('')),
     slots: z.coerce.number().int().min(1).max(50),

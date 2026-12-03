@@ -2,6 +2,7 @@ import { createNeed } from '@/server/actions';
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
 import { CATEGORIES } from '@/lib/validation';
+import { PointsSelect } from '@/components/PointsSelect';
 export default async function NouveauBesoin() {
   const u = await requireUser();
   const ms = await prisma.membership.findMany({
@@ -50,6 +51,7 @@ export default async function NouveauBesoin() {
             className="rounded-xl border p-3"
             placeholder="Minimum (optionnel)"
           />
+          <PointsSelect />
           <select name="recurrence" className="rounded-xl border p-3">
             <option value="NONE">Pas de récurrence</option>
             <option value="DAILY">Chaque jour</option>

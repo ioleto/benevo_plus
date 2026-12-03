@@ -5,6 +5,7 @@ import { requireUser } from '@/lib/session';
 import { updateNeed } from '@/server/actions';
 import { CATEGORIES } from '@/lib/validation';
 import { needsReviewAfterEdit } from '@/lib/access';
+import { PointsSelect } from '@/components/PointsSelect';
 export default async function ModifierBesoin({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const { id } = await params;
@@ -76,6 +77,7 @@ export default async function ModifierBesoin({ params }: { params: Promise<{ id:
             placeholder="Minimum (optionnel)"
             className="rounded-xl border p-3"
           />
+          <PointsSelect defaultValue={need.points} />
           <select
             name="recurrence"
             defaultValue={need.recurrence}
