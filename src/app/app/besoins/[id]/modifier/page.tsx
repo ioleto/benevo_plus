@@ -4,21 +4,34 @@ import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
 import { updateNeed } from '@/server/actions';
 import { CATEGORIES } from '@/lib/validation';
-import { needsReviewAfterEdit } from '@/lib/access';
+import { canEditNeed, needsReviewAfterEdit } from '@/lib/access';
 import { PointsSelect } from '@/components/PointsSelect';
 import { toDateTimeInput } from '@/lib/dates';
 export default async function ModifierBesoin({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const { id } = await params;
-  const need = await prisma.need.findUnique({ where: { id } });
-  if (!need || (need.authorId !== user.id && user.role !== 'ADMIN')) notFound();
-  const willNeedReview = need.authorId === user.id && (await needsReviewAfterEdit(user.id, need));
+  const need = await prisma.need.findUnique({
+    where: { id },
+    include: { author: { select: { name: true } } },
+  });
+  if (!need || !(await canEditNeed(user, need))) notFound();
+  const isAuthor = need.authorId === user.id;
+  const willNeedReview = await needsReviewAfterEdit(user, need);
   return (
     <div className="mx-auto max-w-2xl">
-      <Link href="/app/mes-besoins" className="text-sm underline">
-        ← Mes besoins
+      <Link
+        href={isAuthor ? '/app/mes-besoins' : `/app/besoins/${need.id}`}
+        className="text-sm underline"
+      >
+        {isAuthor ? '← Mes besoins' : '← Retour au besoin'}
       </Link>
       <h1 className="mt-4 text-3xl font-bold">Modifier le besoin</h1>
+      {!isAuthor && (
+        <p className="mt-3 rounded-xl bg-[#fbf7ef] p-3 text-sm">
+          Vous modifiez le besoin de {need.author.name ?? 'un membre'} : il en sera informé par
+          e-mail.
+        </p>
+      )}
       {willNeedReview && (
         <p className="mt-3 rounded-xl bg-[#fbf7ef] p-3 text-sm">
           {need.status === 'REJECTED'

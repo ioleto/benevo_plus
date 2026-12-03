@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
 import { formatCalendarDate } from '@/lib/dates';
-import { canCommitToNeed, canDiscussNeed, canViewNeed } from '@/lib/access';
+import { canCommitToNeed, canDiscussNeed, canEditNeed, canViewNeed } from '@/lib/access';
 import { sendMessage, swipe } from '@/server/actions';
 const labels: Record<string, string> = {
   NONE: '',
@@ -27,6 +27,7 @@ export default async function Mission({ params }: { params: Promise<{ id: string
   });
   if (!access || !(await canViewNeed(user, access))) notFound();
   const allowed = await canDiscussNeed(user, access);
+  const editable = await canEditNeed(user, access);
   if (access.authorId !== user.id)
     await prisma.need.update({ where: { id }, data: { viewCount: { increment: 1 } } });
   const n = await prisma.need.findUnique({
@@ -75,6 +76,11 @@ export default async function Mission({ params }: { params: Promise<{ id: string
             {n.recurrenceEnd ? ` jusqu’au ${formatCalendarDate(n.recurrenceEnd)}` : ''}
           </p>
         )}{' '}
+        {editable && (
+          <Link href={`/app/besoins/${n.id}/modifier`} className="btn mt-5 inline-block">
+            Modifier
+          </Link>
+        )}
         {!full && canCommit && (
           <form action={swipe.bind(null, n.id, 'RIGHT')} className="mt-5">
             <button className="btn-or">J’aide !</button>
