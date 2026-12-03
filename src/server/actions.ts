@@ -427,6 +427,12 @@ export async function updateNeed(needId: string, formData: FormData) {
   const startsAt = d.startsAt ? new Date(d.startsAt) : null;
   // Nouvelle date : les rappels déjà envoyés pour l'ancienne date doivent repartir.
   const dateChanged = (startsAt?.getTime() ?? null) !== (need.startsAt?.getTime() ?? null);
+  // Un besoin communautaire déjà publié, modifié par quelqu'un qui n'en est pas responsable,
+  // repasse en validation : sinon la modification contournerait la modération.
+  const backToReview =
+    need.communityId !== null &&
+    need.status === 'PUBLISHED' &&
+    !(await isCommunityManager(user.id, need.communityId));
   await prisma.$transaction([
     prisma.need.update({
       where: { id: needId },
@@ -441,6 +447,7 @@ export async function updateNeed(needId: string, formData: FormData) {
         recurrence: d.recurrence,
         recurrenceEnd: d.recurrenceEnd ? new Date(d.recurrenceEnd) : null,
         ...(dateChanged ? { lowTurnoutAlertSentAt: null } : {}),
+        ...(backToReview ? { status: 'PENDING', reviewedById: null } : {}),
       },
     }),
     ...(dateChanged
@@ -449,4 +456,8 @@ export async function updateNeed(needId: string, formData: FormData) {
   ]);
   revalidatePath(`/app/besoins/${needId}`);
   revalidatePath('/app/mes-besoins');
+  if (backToReview) {
+    revalidatePath('/app');
+    revalidatePath(`/app/communautes/${need.communityId}`);
+  }
 }
