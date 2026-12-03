@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
+import { formatCalendarDate } from '@/lib/dates';
 import { canCommitToNeed, canDiscussNeed, canViewNeed } from '@/lib/access';
 import { sendMessage, swipe } from '@/server/actions';
 const labels: Record<string, string> = {
@@ -71,7 +72,7 @@ export default async function Mission({ params }: { params: Promise<{ id: string
         {n.recurrence !== 'NONE' && (
           <p className="text-sm text-[#c9a227]">
             {labels[n.recurrence]}
-            {n.recurrenceEnd ? ` jusqu’au ${n.recurrenceEnd.toLocaleDateString('fr-FR')}` : ''}
+            {n.recurrenceEnd ? ` jusqu’au ${formatCalendarDate(n.recurrenceEnd)}` : ''}
           </p>
         )}{' '}
         {!full && canCommit && (

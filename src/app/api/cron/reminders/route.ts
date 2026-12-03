@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendEmail } from '@/lib/email';
 import { generateNextOccurrences } from '@/lib/recurrence';
+import { formatDateTime } from '@/lib/dates';
 import { appLink, getNotificationSettings, shouldEmail } from '@/lib/notifications';
 
 /** Comparaison à temps constant du jeton ; refuse tout si CRON_SECRET est absent. */
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
         await sendEmail(
           c.user.email,
           `Rappel : ${need.title}`,
-          `Bonjour ${c.user.name ?? ''},\n\nVotre mission « ${need.title} » commence le ${need.startsAt?.toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })}.${appLink(`/app/besoins/${need.id}`)}`,
+          `Bonjour ${c.user.name ?? ''},\n\nVotre mission « ${need.title} » commence le ${need.startsAt && formatDateTime(need.startsAt, 'long')}.${appLink(`/app/besoins/${need.id}`)}`,
         );
         reminders++;
       } catch (error) {

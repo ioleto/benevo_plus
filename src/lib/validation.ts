@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseDateTimeInput } from '@/lib/dates';
 
 export const CATEGORIES = [
   'Liturgie',
@@ -30,7 +31,12 @@ export const needSchema = z
       })
       .default(DEFAULT_POINTS),
     city: z.string().trim().max(80).optional().or(z.literal('')),
-    startsAt: z.string().optional().or(z.literal('')),
+    startsAt: z
+      .string()
+      .optional()
+      .refine((value) => !value || parseDateTimeInput(value) !== null, {
+        message: 'Date de début invalide',
+      }),
     slots: z.coerce.number().int().min(1).max(50),
     minSlots: z.coerce.number().int().min(1).max(50).optional().or(z.literal('')),
     recurrence: z.enum(['NONE', 'DAILY', 'WEEKLY', 'BIWEEKLY', 'MONTHLY']).default('NONE'),

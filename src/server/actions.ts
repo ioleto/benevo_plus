@@ -9,6 +9,7 @@ import { auth, signOut } from '@/auth';
 import { requireUser } from '@/lib/session';
 import { communitySchema, needSchema, slugify } from '@/lib/validation';
 import { awardBadge } from '@/server/badges';
+import { parseDateTimeInput } from '@/lib/dates';
 import { appLink, getNotificationSettings, notifyUser } from '@/lib/notifications';
 import {
   canCommitToNeed,
@@ -158,7 +159,7 @@ export async function createNeed(formData: FormData) {
       category: d.category,
       points: d.points,
       city: d.city || null,
-      startsAt: d.startsAt ? new Date(d.startsAt) : null,
+      startsAt: parseDateTimeInput(d.startsAt),
       slots: d.slots,
       minSlots: d.minSlots ? Number(d.minSlots) : null,
       recurrence: d.recurrence,
@@ -447,7 +448,7 @@ export async function updateNeed(needId: string, formData: FormData) {
   const parsed = needSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return;
   const d = parsed.data;
-  const startsAt = d.startsAt ? new Date(d.startsAt) : null;
+  const startsAt = parseDateTimeInput(d.startsAt);
   // Nouvelle date : les rappels déjà envoyés pour l'ancienne date doivent repartir.
   const dateChanged = (startsAt?.getTime() ?? null) !== (need.startsAt?.getTime() ?? null);
   const backToReview = await needsReviewAfterEdit(user.id, need);

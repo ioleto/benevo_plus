@@ -1,5 +1,6 @@
 import { Prisma, type Need, type NeedStatus, type Recurrence } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { TIME_ZONE, daysInMonth, fromWallClock, partsIn } from '@/lib/dates';
 
 /**
  * Récurrence des besoins.
@@ -12,60 +13,6 @@ import { prisma } from '@/lib/prisma';
  * Les dates sont calculées en heure de Paris : une mission hebdomadaire à 10 h reste à 10 h
  * après un changement d'heure.
  */
-
-export const TIME_ZONE = 'Europe/Paris';
-
-type Parts = {
-  year: number;
-  month: number;
-  day: number;
-  hour: number;
-  minute: number;
-  second: number;
-};
-
-function partsIn(date: Date, timeZone: string): Parts {
-  const values = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: 'numeric',
-      second: 'numeric',
-    })
-      .formatToParts(date)
-      .filter((p) => p.type !== 'literal')
-      .map((p) => [p.type, Number(p.value)]),
-  );
-  return values as Parts;
-}
-
-/** Instant UTC correspondant à une heure « murale » dans le fuseau donné. */
-function fromWallClock(p: Parts, ms: number, timeZone: string) {
-  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second, ms);
-  let guess = asUtc;
-  // Deux itérations suffisent pour converger sur le décalage, y compris aux changements d'heure.
-  for (let i = 0; i < 2; i++) {
-    const seen = partsIn(new Date(guess), timeZone);
-    const seenAsUtc = Date.UTC(
-      seen.year,
-      seen.month - 1,
-      seen.day,
-      seen.hour,
-      seen.minute,
-      seen.second,
-      ms,
-    );
-    guess += asUtc - seenAsUtc;
-  }
-  return new Date(guess);
-}
-
-const daysInMonth = (year: number, month: number) =>
-  new Date(Date.UTC(year, month, 0)).getUTCDate();
 
 /** Date de l'occurrence qui suit `start`, ou null si le besoin n'est pas récurrent. */
 export function nextOccurrenceDate(start: Date, recurrence: Recurrence, timeZone = TIME_ZONE) {
