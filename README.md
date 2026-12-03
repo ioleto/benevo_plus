@@ -103,6 +103,134 @@ Guides détaillés :
 - [docs/google-oauth.md](docs/google-oauth.md) : client OAuth Google ;
 - `deploy/benevo.service` et `scripts/check-autostart.sh` : redémarrage automatique avec systemd.
 
+### Checklist de mise en production
+
+À suivre pour chaque mise à jour. Les étapes marquées **(décembre 2026)** concernent la mise en production des lots 1 à 3 (PR #32 à #40) ; elles ne seront plus nécessaires ensuite.
+
+#### 1. Fusionner les PR, dans l'ordre, avec des merge commits
+
+Les PR sont empilées : chacune a pour base la branche de la précédente.
+
+| Ordre | PR | Contenu |
+|---|---|---|
+| 1 | #32 | lot 1 : sécurité et fiabilité (migration `20261203120000_rappels_envoyes`) |
+| 2 | #33 | lot 2 : nettoyage, tests (migration `20261203130000_session_cle_primaire`) |
+| 3 | #34 | profil : perte de données |
+| 4 | #35 | points des besoins |
+| 5 | #36 | récurrence (migration `20261204120000_recurrence_occurrences`) |
+| 6 | #37 | notifications |
+| 7 | #38 | fuseau horaire |
+| 8 | #39 | modification d'un besoin par les responsables |
+| 9 | #40 | cette checklist |
+
+Pour chaque PR, dans cet ordre :
+
+1. Vérifier que sa base est `main` : bouton **Edit** à côté du titre, et choisir `main` si besoin. GitHub le fait de lui-même si la branche de la PR précédente a été supprimée après sa fusion.
+2. Attendre que la CI soit verte.
+3. Fusionner avec **Create a merge commit**. Ne pas utiliser **Squash** ni **Rebase** : ils réécrivent les commits, et la PR suivante afficherait alors en double ou en conflit les changements déjà fusionnés.
+4. Cliquer sur **Delete branch** : la PR suivante est alors rebasée automatiquement sur `main`.
+
+Ne jamais pousser directement sur `main`. Déployer une seule fois, quand tout est fusionné et que la CI de `main` est verte.
+
+#### 2. Vérifications avant le déploiement (lecture seule, application en marche)
+
+Ouvrir une console SQL :
+
+```bash
+docker exec -it benevo-plus-db psql -U benevo -d benevo
+```
+
+**a. Table `Session` (décembre 2026, PR #33).** La migration `session_cle_primaire` transforme l'index unique existant en clé primaire, sans déconnecter personne. Vérifier l'état de départ :
+
+```sql
+SELECT conname, contype FROM pg_constraint WHERE conrelid = '"Session"'::regclass;
+SELECT indexname FROM pg_indexes WHERE tablename = 'Session';
+SELECT count(*) AS doublons FROM (SELECT "sessionToken" FROM "Session" GROUP BY 1 HAVING count(*) > 1) d;
+```
+
+Résultat attendu : aucune contrainte de type `p`, un index `Session_sessionToken_key`, et `doublons = 0`. Si des doublons apparaissent, **ne pas déployer** : la migration échouerait.
+
+**b. Séries récurrentes (décembre 2026, PR #36).** Au premier passage du cron, chaque série déjà commencée reçoit une occurrence à sa prochaine date future, même une série ancienne. Pour voir lesquelles :
+
+```sql
+SELECT id, title, recurrence, "startsAt", "recurrenceEnd", status
+FROM "Need"
+WHERE recurrence <> 'NONE' AND "startsAt" <= now() AT TIME ZONE 'UTC'
+  AND status IN ('PUBLISHED', 'PENDING', 'DONE')
+  AND ("recurrenceEnd" IS NULL OR "recurrenceEnd" >= date_trunc('day', now() AT TIME ZONE 'UTC'));
+```
+
+Pour arrêter une série obsolète, passer ce besoin en `CANCELLED` ou sa récurrence à `NONE` (étape 3).
+
+**c. Fuseau horaire (décembre 2026, PR #38).** Lire d'abord [docs/fuseau-horaire.md](docs/fuseau-horaire.md), puis :
+
+```bash
+docker exec benevo-plus node -e "console.log(Intl.DateTimeFormat().resolvedOptions().timeZone)"
+docker exec -i benevo-plus-db psql -U benevo -d benevo < scripts/sql/fuseau-apercu.sql
+```
+
+- `UTC` : les dates déjà enregistrées doivent être décalées (étape 3).
+- `Europe/Paris` : ne rien décaler.
+
+#### 3. Fenêtre de maintenance
+
+Pour raccourcir l'interruption avec Compose, construire l'image avant d'arrêter quoi que ce soit : `git pull && docker compose build app`.
+
+1. Arrêter l'application et le cron (la base reste en marche) :
+   ```bash
+   docker compose stop app cron
+   ```
+2. Faire une sauvegarde, puis vérifier que le fichier n'est pas vide :
+   ```bash
+   mkdir -p backups
+   docker exec benevo-plus-db pg_dump -U benevo -d benevo -Fc > backups/avant-maj-$(date +%Y%m%d-%H%M).dump
+   ls -lh backups/
+   ```
+3. **(décembre 2026, après accord)** Décaler les dates enregistrées en UTC, une seule fois :
+   ```bash
+   docker exec -i benevo-plus-db psql -U benevo -d benevo < scripts/sql/fuseau-decalage.sql
+   ```
+4. **(décembre 2026, si besoin)** Arrêter les séries récurrentes obsolètes repérées à l'étape 2b :
+   ```sql
+   UPDATE "Need" SET recurrence = 'NONE' WHERE id IN ('…');
+   ```
+5. Déployer `main`. Selon le mode de déploiement :
+   - Compose : `git pull && docker compose up -d --build` ;
+   - Portainer : **Pull and redeploy**.
+
+   Les migrations s'appliquent au démarrage de `app`.
+6. Suivre le démarrage :
+   ```bash
+   docker compose logs -f app
+   ```
+   Il faut voir les migrations appliquées, puis le serveur prêt. Si le conteneur redémarre en boucle, voir [docs/erreurs-connues.md](docs/erreurs-connues.md).
+
+#### 4. Vérifications après le déploiement
+
+- `https://<domaine>/api/health` répond.
+- Vous êtes toujours connecté : les sessions sont conservées.
+- La table `Session` a maintenant une clé primaire : relancer la première requête de l'étape 2a, elle doit renvoyer une ligne de type `p`.
+- `/app/admin` :
+  - la configuration SMTP est toujours là ;
+  - les interrupteurs de notifications reflètent les valeurs enregistrées ;
+  - envoyer un e-mail de test.
+- Fuseau : un besoin saisi à 10:00 s'affiche à 10:00 dans son formulaire de modification et sur sa fiche admin. Un besoin existant garde l'heure qu'il affichait avant.
+- Après 5 minutes, regarder `docker compose logs cron` (pas d'erreur), puis les nouvelles occurrences :
+  ```sql
+  SELECT id, title, "startsAt" FROM "Need" WHERE "previousOccurrenceId" IS NOT NULL;
+  ```
+
+#### 5. Retour arrière
+
+Les migrations ne s'annulent pas automatiquement. Pour revenir en arrière :
+
+1. Arrêter `app` et `cron`.
+2. Restaurer la sauvegarde de l'étape 3. L'opération est destructive : elle remplace tout le contenu de la base.
+   ```bash
+   docker exec -i benevo-plus-db pg_restore --clean --if-exists --no-owner -U benevo -d benevo < backups/avant-maj-….dump
+   ```
+3. Redéployer l'ancienne version de l'application.
+
 ### Sauvegardes et restauration
 
 Le service `backup` produit `backups/benevo-<date>.dump`. Pour une sauvegarde manuelle : `scripts/backup-db.sh`. Pour restaurer : `CONFIRM_RESTORE=YES scripts/restore-db.sh backups/benevo-….dump` (opération destructive). Faire une sauvegarde avant toute mise à jour qui contient une migration.
