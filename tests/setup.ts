@@ -52,9 +52,11 @@ vi.mock('next/navigation', () => ({
   },
 }));
 
-vi.mock('@/lib/email', async () => {
+vi.mock('@/lib/email', async (importOriginal) => {
   const { sentEmails } = await import('./context');
+  // Seul l'envoi est simulé : la configuration SMTP (lecture, enregistrement) reste la vraie.
   return {
+    ...(await importOriginal<typeof import('@/lib/email')>()),
     sendEmail: async (to: string, subject: string) => {
       sentEmails.push({ to, subject });
     },
