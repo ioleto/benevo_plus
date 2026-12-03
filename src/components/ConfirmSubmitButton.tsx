@@ -8,9 +8,19 @@ type ConfirmSubmitButtonProps = {
   className?: string;
 };
 
-export default function ConfirmSubmitButton({ message, children, className }: ConfirmSubmitButtonProps) {
+export default function ConfirmSubmitButton({
+  message,
+  children,
+  className,
+}: ConfirmSubmitButtonProps) {
   return (
-    <button type="submit" className={className} onClick={(e) => { if (!confirm(message)) e.preventDefault(); }}>
+    <button
+      type="submit"
+      className={className}
+      onClick={(e) => {
+        if (!confirm(message)) e.preventDefault();
+      }}
+    >
       {children}
     </button>
   );

@@ -16,8 +16,16 @@ export function nextHalo(points: number) {
 }
 
 export const BADGES: Record<string, { label: string; emoji: string; description: string }> = {
-  FIRST_YES: { label: 'Premier « oui »', emoji: '🙋', description: 'Premier engagement sur un besoin.' },
-  FIRST_DONE: { label: 'Mission accomplie', emoji: '✅', description: 'Premier service rendu et validé.' },
+  FIRST_YES: {
+    label: 'Premier « oui »',
+    emoji: '🙋',
+    description: 'Premier engagement sur un besoin.',
+  },
+  FIRST_DONE: {
+    label: 'Mission accomplie',
+    emoji: '✅',
+    description: 'Premier service rendu et validé.',
+  },
   FIVE_DONE: { label: 'Fidèle au poste', emoji: '🔔', description: 'Cinq services rendus.' },
   BUILDER: { label: 'Bâtisseur', emoji: '🧱', description: 'A créé une communauté.' },
   ASKER: { label: 'Humble demandeur', emoji: '📣', description: 'A publié un premier besoin.' },
