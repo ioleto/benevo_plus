@@ -9,7 +9,7 @@ export type TestUser = {
 
 type Context = {
   currentUser: AsyncLocalStorage<TestUser>;
-  sentEmails: { to: string; subject: string }[];
+  sentEmails: { to: string; subject: string; text: string }[];
 };
 
 // Stocké sur globalThis : une seule instance, que le module soit importé par le setup ou par un test.

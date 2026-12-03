@@ -57,8 +57,8 @@ vi.mock('@/lib/email', async (importOriginal) => {
   // Seul l'envoi est simulé : la configuration SMTP (lecture, enregistrement) reste la vraie.
   return {
     ...(await importOriginal<typeof import('@/lib/email')>()),
-    sendEmail: async (to: string, subject: string) => {
-      sentEmails.push({ to, subject });
+    sendEmail: async (to: string, subject: string, text: string) => {
+      sentEmails.push({ to, subject, text });
     },
   };
 });

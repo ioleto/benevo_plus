@@ -227,13 +227,15 @@ describe('updateNeed', () => {
     await prisma.need.update({ where: { id }, data: { lowTurnoutAlertSentAt: sent } });
 
     await as(author, () =>
-      updateNeed(id, needForm({ startsAt: startsAt.toISOString(), title: 'Même date' })),
+      // Le navigateur renvoie l'heure de Paris du formulaire pré-rempli : 11:00 pour 10:00 UTC en hiver.
+      updateNeed(id, needForm({ startsAt: '2030-01-01T11:00', title: 'Même date' })),
     );
     expect(
       (await prisma.commitment.findUniqueOrThrow({ where: { id: c.id } })).reminderSentAt,
     ).not.toBeNull();
+    expect((await needOf(id)).title).toBe('Même date');
 
-    await as(author, () => updateNeed(id, needForm({ startsAt: '2030-01-02T10:00:00Z' })));
+    await as(author, () => updateNeed(id, needForm({ startsAt: '2030-01-02T11:00' })));
     expect(
       (await prisma.commitment.findUniqueOrThrow({ where: { id: c.id } })).reminderSentAt,
     ).toBeNull();
