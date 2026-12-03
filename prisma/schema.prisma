@@ -153,6 +153,7 @@ model Need {
   recurrenceEnd DateTime?
   points        Int          @default(10)
   viewCount     Int          @default(0)
+  lowTurnoutAlertSentAt DateTime?
   status        NeedStatus   @default(PENDING)
   authorId      String
   communityId   String?
@@ -185,6 +186,7 @@ model Commitment {
   userId      String
   needId      String
   completedAt DateTime?
+  reminderSentAt DateTime?
   createdAt   DateTime  @default(now())
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   need        Need      @relation(fields: [needId], references: [id], onDelete: Cascade)

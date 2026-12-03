@@ -424,20 +424,29 @@ export async function updateNeed(needId: string, formData: FormData) {
   const parsed = needSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return;
   const d = parsed.data;
-  await prisma.need.update({
-    where: { id: needId },
-    data: {
-      title: d.title,
-      description: d.description,
-      category: d.category,
-      city: d.city || null,
-      startsAt: d.startsAt ? new Date(d.startsAt) : null,
-      slots: d.slots,
-      minSlots: d.minSlots ? Number(d.minSlots) : null,
-      recurrence: d.recurrence,
-      recurrenceEnd: d.recurrenceEnd ? new Date(d.recurrenceEnd) : null,
-    },
-  });
+  const startsAt = d.startsAt ? new Date(d.startsAt) : null;
+  // Nouvelle date : les rappels déjà envoyés pour l'ancienne date doivent repartir.
+  const dateChanged = (startsAt?.getTime() ?? null) !== (need.startsAt?.getTime() ?? null);
+  await prisma.$transaction([
+    prisma.need.update({
+      where: { id: needId },
+      data: {
+        title: d.title,
+        description: d.description,
+        category: d.category,
+        city: d.city || null,
+        startsAt,
+        slots: d.slots,
+        minSlots: d.minSlots ? Number(d.minSlots) : null,
+        recurrence: d.recurrence,
+        recurrenceEnd: d.recurrenceEnd ? new Date(d.recurrenceEnd) : null,
+        ...(dateChanged ? { lowTurnoutAlertSentAt: null } : {}),
+      },
+    }),
+    ...(dateChanged
+      ? [prisma.commitment.updateMany({ where: { needId }, data: { reminderSentAt: null } })]
+      : []),
+  ]);
   revalidatePath(`/app/besoins/${needId}`);
   revalidatePath('/app/mes-besoins');
 }
