@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { getSmtpConfig, publicSmtpConfig } from '@/lib/email';
 import SmtpSettings from '@/components/SmtpSettings';
 import { saveSettings } from './actions';
+import { NOTIFICATIONS, getNotificationSettings } from '@/lib/notifications';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,10 +33,11 @@ const sections = [
 
 export default async function AdminPage() {
   await requireAdmin();
-  const [users, needs, smtp] = await Promise.all([
+  const [users, needs, smtp, notifications] = await Promise.all([
     prisma.user.count(),
     prisma.need.count(),
     getSmtpConfig(),
+    getNotificationSettings(),
   ]);
   return (
     <div className="space-y-8">
@@ -84,59 +86,31 @@ export default async function AdminPage() {
             </p>
           </div>
           <label className="flex items-center gap-3">
-            <input name="emailEnabled" type="checkbox" defaultChecked className="size-4" /> Activer
-            les e-mails transactionnels
+            <input
+              name="emailEnabled"
+              type="checkbox"
+              defaultChecked={notifications.emailEnabled}
+              className="size-4"
+            />{' '}
+            Activer les e-mails transactionnels
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="flex items-center gap-3">
-              <input
-                name="notifyMissionAccepted"
-                type="checkbox"
-                defaultChecked
-                className="size-4"
-              />{' '}
-              Mission acceptée
-            </label>
-            <label className="flex items-center gap-3">
-              <input
-                name="notifyMessageReceived"
-                type="checkbox"
-                defaultChecked
-                className="size-4"
-              />{' '}
-              Chaque message reçu
-            </label>
-            <label className="flex items-center gap-3">
-              <input
-                name="notifyMissionReminder"
-                type="checkbox"
-                defaultChecked
-                className="size-4"
-              />{' '}
-              Rappels avant mission
-            </label>
-            <label className="flex items-center gap-3">
-              <input
-                name="notifyMissionPublished"
-                type="checkbox"
-                defaultChecked
-                className="size-4"
-              />{' '}
-              Besoin publié ou validé
-            </label>
+            {NOTIFICATIONS.map(({ key, label }) => (
+              <label key={key} className="flex items-center gap-3">
+                <input
+                  name={key}
+                  type="checkbox"
+                  defaultChecked={notifications[key]}
+                  className="size-4"
+                />{' '}
+                {label}
+              </label>
+            ))}
           </div>
-          <label className="block text-sm">
-            Mode des messages
-            <select
-              name="messageEmailMode"
-              defaultValue="each"
-              className="mt-1 block rounded-xl border p-3"
-            >
-              <option value="disabled">Désactivé</option>
-              <option value="each">Chaque message</option>
-              <option value="digest">Résumé groupé</option>
-            </select>
-          </label>
+          <p className="text-sm text-black/60">
+            Un membre qui a décoché « Recevoir les notifications e-mail » dans son profil ne reçoit
+            aucun de ces e-mails.
+          </p>
           <button className="btn-primary">Enregistrer les notifications</button>
         </form>
       </section>
