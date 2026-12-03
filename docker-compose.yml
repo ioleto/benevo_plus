@@ -30,7 +30,8 @@ services:
     restart: always
     entrypoint: ["/bin/sh", "-c"]
     command: ["while true; do sleep 300; curl -fsS -X POST -H \"Authorization: Bearer $$CRON_SECRET\" http://app:3000/api/cron/reminders || true; done"]
-    environment: { CRON_SECRET: ${CRON_SECRET:?CRON_SECRET requis} }
+    environment:
+      CRON_SECRET: ${CRON_SECRET:?CRON_SECRET requis}
     depends_on: [app]
     networks: [internal]
   db:
@@ -67,4 +68,6 @@ services:
 volumes: { db-data: }
 networks:
   internal:
-  swag: { external: true, name: ${NETWORK_NAME:?NETWORK_NAME requis} }
+  swag:
+    external: true
+    name: ${NETWORK_NAME:?NETWORK_NAME requis}
