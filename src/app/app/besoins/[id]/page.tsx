@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
-import { formatCalendarDate } from '@/lib/dates';
+import { formatCalendarDate, formatDateTime } from '@/lib/dates';
 import { canCommitToNeed, canDiscussNeed, canEditNeed, canViewNeed } from '@/lib/access';
 import { sendMessage, swipe } from '@/server/actions';
 const labels: Record<string, string> = {
@@ -65,6 +65,13 @@ export default async function Mission({ params }: { params: Promise<{ id: string
           )}
         </div>
         <h1 className="mt-4 text-3xl font-bold">{n.title}</h1>
+        <p className="mt-3 font-semibold">
+          {n.startsAt ? (
+            <time dateTime={n.startsAt.toISOString()}>Le {formatDateTime(n.startsAt, 'long')}</time>
+          ) : (
+            'Date à convenir'
+          )}
+        </p>
         <p className="mt-3 whitespace-pre-wrap">{n.description}</p>
         <p className="mt-4 text-sm text-black/60">
           {n.commitments.length}/{n.slots} inscrits{n.minSlots ? `, minimum ${n.minSlots}` : ''} ·{' '}
