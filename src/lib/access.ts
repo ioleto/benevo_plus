@@ -87,17 +87,28 @@ export async function canDiscussNeed(user: Viewer, need: NeedForAccess) {
 }
 
 /**
- * Après modification par son auteur, le besoin doit-il repasser en validation ?
- * - un besoin refusé : toujours (c'est une nouvelle soumission) ;
- * - un besoin communautaire publié : si l'auteur n'est pas responsable de la communauté,
- *   sinon la modification contournerait la modération.
+ * Qui peut modifier un besoin : son auteur, les administrateurs et les responsables
+ * (OWNER / MANAGER approuvés) de sa communauté.
+ */
+export async function canEditNeed(user: Viewer, need: NeedForAccess) {
+  return hasPrivilegedAccess(user, need);
+}
+
+/**
+ * Après modification, le besoin doit-il repasser en validation ?
+ * - un besoin hors communauté : jamais ;
+ * - un besoin refusé : toujours, quel que soit l'auteur de la modification
+ *   (c'est une nouvelle soumission, qui revient dans la file « Besoins à valider ») ;
+ * - un besoin publié : seulement si la modification vient d'un simple membre ;
+ *   celle d'un administrateur ou d'un responsable de la communauté ne demande pas de revalidation.
  */
 export async function needsReviewAfterEdit(
-  userId: string,
+  editor: Viewer,
   need: { status: string; communityId: string | null },
 ) {
   if (!need.communityId) return false;
   if (need.status === 'REJECTED') return true;
   if (need.status !== 'PUBLISHED') return false;
-  return !(await isCommunityManager(userId, need.communityId));
+  if (isAdminUser(editor)) return false;
+  return !(await isCommunityManager(editor.id, need.communityId));
 }

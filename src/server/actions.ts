@@ -14,6 +14,7 @@ import { appLink, getNotificationSettings, notifyUser } from '@/lib/notification
 import {
   canCommitToNeed,
   canDiscussNeed,
+  canEditNeed,
   getApprovedMembership,
   isCommunityManager,
   needsReviewAfterEdit,
@@ -444,14 +445,14 @@ export async function sendMessage(needId: string, formData: FormData) {
 export async function updateNeed(needId: string, formData: FormData) {
   const user = await requireUser();
   const need = await prisma.need.findUnique({ where: { id: needId } });
-  if (!need || need.authorId !== user.id) return;
+  if (!need || !(await canEditNeed(user, need))) return;
   const parsed = needSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return;
   const d = parsed.data;
   const startsAt = parseDateTimeInput(d.startsAt);
   // Nouvelle date : les rappels déjà envoyés pour l'ancienne date doivent repartir.
   const dateChanged = (startsAt?.getTime() ?? null) !== (need.startsAt?.getTime() ?? null);
-  const backToReview = await needsReviewAfterEdit(user.id, need);
+  const backToReview = await needsReviewAfterEdit(user, need);
   await prisma.$transaction([
     prisma.need.update({
       where: { id: needId },
@@ -474,10 +475,33 @@ export async function updateNeed(needId: string, formData: FormData) {
       ? [prisma.commitment.updateMany({ where: { needId }, data: { reminderSentAt: null } })]
       : []),
   ]);
+  if (need.authorId !== user.id)
+    await notifyNeedEdited({ ...need, title: d.title }, need.title, user.id, backToReview);
   revalidatePath(`/app/besoins/${needId}`);
   revalidatePath('/app/mes-besoins');
   if (backToReview) {
     revalidatePath('/app');
     revalidatePath(`/app/communautes/${need.communityId}`);
   }
+}
+
+/** Prévient l'auteur qu'un responsable ou un administrateur a modifié son besoin. */
+async function notifyNeedEdited(
+  need: { id: string; title: string; authorId: string },
+  previousTitle: string,
+  editorId: string,
+  backToReview: boolean,
+) {
+  const editor = await prisma.user.findUnique({ where: { id: editorId }, select: { name: true } });
+  await notifyUser(
+    need.authorId,
+    'notifyNeedEdited',
+    `Votre besoin « ${need.title} » a été modifié`,
+    `${editor?.name ?? 'Un responsable'} a modifié votre besoin « ${need.title} »` +
+      (previousTitle !== need.title ? ` (auparavant « ${previousTitle} »).` : '.') +
+      (backToReview
+        ? ' Il est de nouveau soumis à la validation des responsables de la communauté.'
+        : '') +
+      appLink(`/app/besoins/${need.id}`),
+  );
 }
