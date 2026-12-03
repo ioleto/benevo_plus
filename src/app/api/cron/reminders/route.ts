@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendEmail } from '@/lib/email';
 import { generateNextOccurrences } from '@/lib/recurrence';
+import { appLink, getNotificationSettings, shouldEmail } from '@/lib/notifications';
 
 /** Comparaison à temps constant du jeton ; refuse tout si CRON_SECRET est absent. */
 function isAuthorized(request: Request) {
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error('[cron] Échec de la création des occurrences', error);
   }
+  const settings = await getNotificationSettings();
   const upcoming = await prisma.need.findMany({
     where: {
       startsAt: { gte: now, lte: new Date(now.getTime() + 24 * 60 * 60 * 1000) },
@@ -52,7 +54,7 @@ export async function POST(request: Request) {
 
   for (const need of upcoming) {
     for (const c of need.commitments) {
-      if (!c.user.email || !c.user.emailNotificationsEnabled) continue;
+      if (!shouldEmail(settings, 'notifyMissionReminder', c.user)) continue;
       const { count } = await prisma.commitment.updateMany({
         where: { id: c.id, reminderSentAt: null },
         data: { reminderSentAt: now },
@@ -62,7 +64,7 @@ export async function POST(request: Request) {
         await sendEmail(
           c.user.email,
           `Rappel : ${need.title}`,
-          `Bonjour ${c.user.name ?? ''},\n\nVotre mission « ${need.title} » commence le ${need.startsAt?.toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })}.`,
+          `Bonjour ${c.user.name ?? ''},\n\nVotre mission « ${need.title} » commence le ${need.startsAt?.toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })}.${appLink(`/app/besoins/${need.id}`)}`,
         );
         reminders++;
       } catch (error) {
@@ -77,8 +79,7 @@ export async function POST(request: Request) {
       need.minSlots &&
       participants < need.minSlots &&
       need.lowTurnoutAlertSentAt === null &&
-      need.author.email &&
-      need.author.emailNotificationsEnabled
+      shouldEmail(settings, 'notifyMissionReminder', need.author)
     ) {
       const { count } = await prisma.need.updateMany({
         where: { id: need.id, lowTurnoutAlertSentAt: null },
@@ -89,7 +90,7 @@ export async function POST(request: Request) {
         await sendEmail(
           need.author.email,
           `Participants insuffisants : ${need.title}`,
-          `Cette mission compte ${participants} participant(s), pour un minimum de ${need.minSlots}.`,
+          `Cette mission compte ${participants} participant(s), pour un minimum de ${need.minSlots}.${appLink(`/app/besoins/${need.id}`)}`,
         );
         alerts++;
       } catch (error) {
