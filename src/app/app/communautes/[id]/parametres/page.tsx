@@ -22,7 +22,9 @@ export default async function CommunitySettings({ params }: { params: Promise<{ 
   });
   if (!community) notFound();
   const me = community.members.find((m) => m.userId === user.id);
-  if (!me || (me.role !== 'OWNER' && me.role !== 'MANAGER' && user.role !== 'ADMIN')) notFound();
+  const canManage =
+    user.role === 'ADMIN' || (me?.approved && (me.role === 'OWNER' || me.role === 'MANAGER'));
+  if (!canManage) notFound();
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>

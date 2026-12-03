@@ -5,7 +5,7 @@ import { CATEGORIES } from '@/lib/validation';
 export default async function NouveauBesoin() {
   const u = await requireUser();
   const ms = await prisma.membership.findMany({
-    where: { userId: u.id },
+    where: { userId: u.id, approved: true },
     include: { community: true },
   });
   return (

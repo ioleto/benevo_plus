@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
 import { swipe } from '@/server/actions';
+import { visiblePublishedNeedsWhere } from '@/lib/access';
 
 const recurrenceLabels: Record<string, string> = {
   NONE: '',
@@ -15,7 +16,7 @@ export default async function AppHome() {
   const user = await requireUser();
   const needs = await prisma.need.findMany({
     where: {
-      status: 'PUBLISHED',
+      ...visiblePublishedNeedsWhere(user.id),
       authorId: { not: user.id },
       swipes: { none: { userId: user.id } },
     },

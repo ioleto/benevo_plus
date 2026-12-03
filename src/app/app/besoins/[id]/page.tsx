@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
+import { canCommitToNeed, canDiscussNeed, canViewNeed } from '@/lib/access';
 import { sendMessage, swipe } from '@/server/actions';
 const labels: Record<string, string> = {
   NONE: '',
@@ -10,11 +11,22 @@ const labels: Record<string, string> = {
   BIWEEKLY: 'Toutes les deux semaines',
   MONTHLY: 'Chaque mois',
 };
+const statusLabels: Record<string, string> = {
+  PENDING: 'En attente de validation',
+  REJECTED: 'Refusée par la communauté',
+  DONE: 'Mission terminée',
+  CANCELLED: 'Mission annulée',
+};
 export default async function Mission({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await requireUser();
-  const existing = await prisma.need.findUnique({ where: { id }, select: { authorId: true } });
-  if (existing && existing.authorId !== user.id)
+  const access = await prisma.need.findUnique({
+    where: { id },
+    select: { id: true, status: true, authorId: true, communityId: true },
+  });
+  if (!access || !(await canViewNeed(user, access))) notFound();
+  const allowed = await canDiscussNeed(user, access);
+  if (access.authorId !== user.id)
     await prisma.need.update({ where: { id }, data: { viewCount: { increment: 1 } } });
   const n = await prisma.need.findUnique({
     where: { id },
@@ -22,14 +34,19 @@ export default async function Mission({ params }: { params: Promise<{ id: string
       author: true,
       community: true,
       commitments: { include: { user: true } },
-      messages: { include: { author: true }, orderBy: { createdAt: 'asc' } },
     },
   });
   if (!n) notFound();
-  const allowed =
-    n.authorId === user.id ||
-    n.commitments.some((c) => c.userId === user.id) ||
-    user.role === 'ADMIN';
+  // Les messages ne sont chargés que pour les personnes autorisées à les lire.
+  const messages = allowed
+    ? await prisma.message.findMany({
+        where: { needId: id },
+        include: { author: true },
+        orderBy: { createdAt: 'asc' },
+      })
+    : [];
+  const alreadyCommitted = n.commitments.some((c) => c.userId === user.id);
+  const canCommit = !alreadyCommitted && (await canCommitToNeed(user, access));
   const full = n.commitments.length >= n.slots;
   return (
     <div className="mx-auto max-w-2xl space-y-5">
@@ -39,7 +56,11 @@ export default async function Mission({ params }: { params: Promise<{ id: string
       <article className="card">
         <div className="flex justify-between">
           <span className="rounded-full bg-[#fbf7ef] px-3 py-1 text-xs">{n.category}</span>
-          {full && <b className="text-red-700">Mission complète</b>}
+          {n.status !== 'PUBLISHED' ? (
+            <b className="text-black/60">{statusLabels[n.status] ?? n.status}</b>
+          ) : (
+            full && <b className="text-red-700">Mission complète</b>
+          )}
         </div>
         <h1 className="mt-4 text-3xl font-bold">{n.title}</h1>
         <p className="mt-3 whitespace-pre-wrap">{n.description}</p>
@@ -53,7 +74,7 @@ export default async function Mission({ params }: { params: Promise<{ id: string
             {n.recurrenceEnd ? ` jusqu’au ${n.recurrenceEnd.toLocaleDateString('fr-FR')}` : ''}
           </p>
         )}{' '}
-        {!full && n.authorId !== user.id && (
+        {!full && canCommit && (
           <form action={swipe.bind(null, n.id, 'RIGHT')} className="mt-5">
             <button className="btn-or">J’aide !</button>
           </form>
@@ -68,10 +89,10 @@ export default async function Mission({ params }: { params: Promise<{ id: string
             </Link>
           </div>
           <div className="mt-4 space-y-3">
-            {n.messages.length === 0 ? (
+            {messages.length === 0 ? (
               <p className="text-sm text-black/50">Aucun message pour le moment.</p>
             ) : (
-              n.messages.map((m) => (
+              messages.map((m) => (
                 <div key={m.id} className="rounded-xl bg-[#fbf7ef] p-3">
                   <b>{m.author.name ?? 'Bénévole'}</b>
                   <p className="text-sm">{m.content}</p>

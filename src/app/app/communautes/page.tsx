@@ -57,7 +57,8 @@ export default async function CommunitiesPage() {
               <Link href={`/app/communautes/${m.community.id}`} className="card block" key={m.id}>
                 <h3 className="text-xl font-bold">{m.community.name}</h3>
                 <p className="text-sm text-black/60">
-                  {m.role} · {m.community.city ?? 'Lieu non précisé'}
+                  {m.approved ? m.role : 'Adhésion en attente'} ·{' '}
+                  {m.community.city ?? 'Lieu non précisé'}
                 </p>
               </Link>
             ))}

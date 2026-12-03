@@ -10,17 +10,17 @@ import { requireUser } from '@/lib/session';
 import { communitySchema, needSchema, slugify } from '@/lib/validation';
 import { awardBadge } from '@/server/badges';
 import { sendEmail } from '@/lib/email';
+import {
+  canCommitToNeed,
+  canDiscussNeed,
+  getApprovedMembership,
+  isCommunityManager,
+} from '@/lib/access';
 
 function settingBoolean(value: unknown, fallback: boolean) {
   if (typeof value === 'boolean') return value;
   if (typeof value === 'string') return value === 'true' || value === 'on' || value === '1';
   return fallback;
-}
-async function isManager(userId: string, communityId: string) {
-  const m = await prisma.membership.findUnique({
-    where: { userId_communityId: { userId, communityId } },
-  });
-  return m?.role === 'MANAGER' || m?.role === 'OWNER';
 }
 export async function acceptTerms(formData: FormData) {
   const session = await auth();
@@ -35,99 +35,122 @@ export async function acceptTerms(formData: FormData) {
   });
   redirect('/app');
 }
+async function notifyCommitment(need: { title: string; authorId: string }, volunteerId: string) {
+  try {
+    const [settings, volunteer, author] = await Promise.all([
+      prisma.setting.findMany({
+        where: {
+          key: {
+            in: [
+              'emailEnabled',
+              'notifyVolunteerOnCommitment',
+              'notifyAuthorOnCommitment',
+              'commitmentVolunteerEmail',
+              'commitmentAuthorEmail',
+            ],
+          },
+        },
+      }),
+      prisma.user.findUnique({
+        where: { id: volunteerId },
+        select: { email: true, emailNotificationsEnabled: true, name: true },
+      }),
+      prisma.user.findUnique({
+        where: { id: need.authorId },
+        select: { email: true, emailNotificationsEnabled: true, name: true },
+      }),
+    ]);
+    const values = Object.fromEntries(settings.map((setting) => [setting.key, setting.value]));
+    if (!settingBoolean(values.emailEnabled, true)) return;
+    const notifyVolunteer = settingBoolean(
+      values.notifyVolunteerOnCommitment ?? values.commitmentVolunteerEmail,
+      true,
+    );
+    const notifyAuthor = settingBoolean(
+      values.notifyAuthorOnCommitment ?? values.commitmentAuthorEmail,
+      true,
+    );
+    const emails: Promise<void>[] = [];
+    if (notifyVolunteer && volunteer?.email && volunteer.emailNotificationsEnabled)
+      emails.push(
+        sendEmail(
+          volunteer.email,
+          `Votre engagement pour « ${need.title} »`,
+          `Bonjour ${volunteer.name ?? ''},\n\nVotre engagement pour la mission « ${need.title} » a bien été enregistré.`,
+        ),
+      );
+    if (notifyAuthor && author?.email && author.emailNotificationsEnabled)
+      emails.push(
+        sendEmail(
+          author.email,
+          `Un bénévole rejoint « ${need.title} »`,
+          `${volunteer?.name ?? 'Un bénévole'} a rejoint votre mission « ${need.title} ».`,
+        ),
+      );
+    await Promise.all(emails);
+  } catch (error) {
+    console.error('Commitment email notification failed', error);
+  }
+}
+
+type CommitResult = 'created' | 'already' | 'full';
+
+/**
+ * Crée l'engagement de manière atomique : la ligne du besoin est verrouillée
+ * (SELECT … FOR UPDATE) le temps de compter les places, ce qui empêche deux
+ * bénévoles simultanés de dépasser `slots`.
+ */
+async function commitAtomically(userId: string, needId: string): Promise<CommitResult> {
+  return prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<{ slots: number }[]>`
+      SELECT "slots" FROM "Need" WHERE "id" = ${needId} AND "status" = 'PUBLISHED' FOR UPDATE`;
+    if (locked.length === 0) return 'full';
+    const existing = await tx.commitment.findUnique({
+      where: { userId_needId: { userId, needId } },
+      select: { id: true },
+    });
+    if (existing) return 'already';
+    const taken = await tx.commitment.count({ where: { needId } });
+    if (taken >= locked[0].slots) return 'full';
+    await tx.commitment.create({ data: { userId, needId } });
+    return 'created';
+  });
+}
+
 export async function swipe(needId: string, direction: 'LEFT' | 'RIGHT') {
   const user = await requireUser();
-  const need = await prisma.need.findFirst({ where: { id: needId, status: 'PUBLISHED' } });
-  if (!need || need.authorId === user.id) return;
+  const need = await prisma.need.findUnique({ where: { id: needId } });
+  if (!need || !(await canCommitToNeed(user, need))) return;
+
+  if (direction === 'RIGHT') {
+    const result = await commitAtomically(user.id, needId);
+    // Mission complète : on n'enregistre pas le « oui », le besoin reste dans le fil.
+    if (result === 'full') return;
+    if (result === 'created') {
+      await awardBadge(user.id, 'FIRST_YES');
+      await notifyCommitment(need, user.id);
+    }
+  }
+
   await prisma.swipe.upsert({
     where: { userId_needId: { userId: user.id, needId } },
     update: { direction },
     create: { userId: user.id, needId, direction },
   });
-  if (direction === 'RIGHT') {
-    const existing = await prisma.commitment.findUnique({
-      where: { userId_needId: { userId: user.id, needId } },
-    });
-    if (!existing) {
-      const taken = await prisma.commitment.count({ where: { needId } });
-      if (taken >= need.slots) return;
-      try {
-        await prisma.commitment.create({ data: { userId: user.id, needId } });
-      } catch (error) {
-        if (
-          !(error instanceof Error) ||
-          !('code' in error) ||
-          (error as { code?: string }).code !== 'P2002'
-        )
-          throw error;
-      }
-      await awardBadge(user.id, 'FIRST_YES');
-      try {
-        const [settings, volunteer, author] = await Promise.all([
-          prisma.setting.findMany({
-            where: {
-              key: {
-                in: [
-                  'emailEnabled',
-                  'notifyVolunteerOnCommitment',
-                  'notifyAuthorOnCommitment',
-                  'commitmentVolunteerEmail',
-                  'commitmentAuthorEmail',
-                ],
-              },
-            },
-          }),
-          prisma.user.findUnique({
-            where: { id: user.id },
-            select: { email: true, emailNotificationsEnabled: true, name: true },
-          }),
-          prisma.user.findUnique({
-            where: { id: need.authorId },
-            select: { email: true, emailNotificationsEnabled: true, name: true },
-          }),
-        ]);
-        const values = Object.fromEntries(settings.map((setting) => [setting.key, setting.value]));
-        if (settingBoolean(values.emailEnabled, true)) {
-          const notifyVolunteer = settingBoolean(
-            values.notifyVolunteerOnCommitment ?? values.commitmentVolunteerEmail,
-            true,
-          );
-          const notifyAuthor = settingBoolean(
-            values.notifyAuthorOnCommitment ?? values.commitmentAuthorEmail,
-            true,
-          );
-          const emails: Promise<void>[] = [];
-          if (notifyVolunteer && volunteer?.email && volunteer.emailNotificationsEnabled)
-            emails.push(
-              sendEmail(
-                volunteer.email,
-                `Votre engagement pour « ${need.title} »`,
-                `Bonjour ${volunteer.name ?? ''},\n\nVotre engagement pour la mission « ${need.title} » a bien été enregistré.`,
-              ),
-            );
-          if (notifyAuthor && author?.email && author.emailNotificationsEnabled)
-            emails.push(
-              sendEmail(
-                author.email,
-                `Un bénévole rejoint « ${need.title} »`,
-                `${volunteer?.name ?? 'Un bénévole'} a rejoint votre mission « ${need.title} ».`,
-              ),
-            );
-          await Promise.all(emails);
-        }
-      } catch (error) {
-        console.error('Commitment email notification failed', error);
-      }
-    }
-  }
   revalidatePath('/app/mes-engagements');
   revalidatePath('/app');
   revalidatePath(`/app/besoins/${needId}`);
 }
 export async function withdraw(needId: string) {
   const user = await requireUser();
-  await prisma.commitment.deleteMany({ where: { userId: user.id, needId, completedAt: null } });
+  const { count } = await prisma.commitment.deleteMany({
+    where: { userId: user.id, needId, completedAt: null },
+  });
+  // Le besoin redevient proposable dans le fil après un désistement.
+  if (count > 0) await prisma.swipe.deleteMany({ where: { userId: user.id, needId } });
   revalidatePath('/app/mes-engagements');
+  revalidatePath('/app');
+  revalidatePath(`/app/besoins/${needId}`);
 }
 export async function createNeed(formData: FormData) {
   const user = await requireUser();
@@ -137,9 +160,7 @@ export async function createNeed(formData: FormData) {
   let communityId: string | null = null;
   let status: 'PUBLISHED' | 'PENDING' = 'PUBLISHED';
   if (d.communityId) {
-    const member = await prisma.membership.findUnique({
-      where: { userId_communityId: { userId: user.id, communityId: d.communityId } },
-    });
+    const member = await getApprovedMembership(user.id, d.communityId);
     if (!member) redirect('/app/besoins/nouveau?erreur=communaute');
     communityId = d.communityId;
     status = member.role === 'MEMBER' ? 'PENDING' : 'PUBLISHED';
@@ -166,13 +187,15 @@ export async function createNeed(formData: FormData) {
 export async function reviewNeed(needId: string, approve: boolean) {
   const user = await requireUser();
   const need = await prisma.need.findUnique({ where: { id: needId } });
-  if (!need?.communityId) return;
-  if (user.role !== 'ADMIN' && !(await isManager(user.id, need.communityId))) return;
-  await prisma.need.update({
-    where: { id: needId },
+  if (!need?.communityId || need.status !== 'PENDING') return;
+  if (user.role !== 'ADMIN' && !(await isCommunityManager(user.id, need.communityId))) return;
+  await prisma.need.updateMany({
+    where: { id: needId, status: 'PENDING' },
     data: { status: approve ? 'PUBLISHED' : 'REJECTED', reviewedById: user.id },
   });
-  revalidatePath('/app/communautes');
+  revalidatePath(`/app/communautes/${need.communityId}`);
+  revalidatePath('/app/mes-besoins');
+  revalidatePath('/app');
 }
 export async function confirmCommitment(commitmentId: string) {
   const user = await requireUser();
@@ -184,12 +207,22 @@ export async function confirmCommitment(commitmentId: string) {
   const allowed =
     c.need.authorId === user.id ||
     user.role === 'ADMIN' ||
-    (c.need.communityId ? await isManager(user.id, c.need.communityId) : false);
+    (c.need.communityId ? await isCommunityManager(user.id, c.need.communityId) : false);
   if (!allowed) return;
-  await prisma.$transaction([
-    prisma.commitment.update({ where: { id: c.id }, data: { completedAt: new Date() } }),
-    prisma.user.update({ where: { id: c.userId }, data: { points: { increment: c.need.points } } }),
-  ]);
+  // updateMany conditionnel : un double clic ne peut pas créditer les points deux fois.
+  const confirmed = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.commitment.updateMany({
+      where: { id: c.id, completedAt: null },
+      data: { completedAt: new Date() },
+    });
+    if (count === 0) return false;
+    await tx.user.update({
+      where: { id: c.userId },
+      data: { points: { increment: c.need.points } },
+    });
+    return true;
+  });
+  if (!confirmed) return;
   const done = await prisma.commitment.count({
     where: { userId: c.userId, completedAt: { not: null } },
   });
@@ -244,6 +277,20 @@ export async function joinCommunity(formData: FormData) {
   });
   redirect(`/app/communautes/${community.id}`);
 }
+/** Adhésion directe à une communauté publique qui n'exige pas de code d'accès. */
+export async function joinPublicCommunity(communityId: string) {
+  const user = await requireUser();
+  const community = await prisma.community.findUnique({ where: { id: communityId } });
+  if (!community || community.visibility !== 'PUBLIC' || community.accessCodeRequired)
+    redirect('/app/communautes?erreur=adhesion');
+  await prisma.membership.upsert({
+    where: { userId_communityId: { userId: user.id, communityId } },
+    update: {},
+    create: { userId: user.id, communityId, approved: !community.memberApprovalRequired },
+  });
+  revalidatePath('/app/communautes');
+  redirect(`/app/communautes/${communityId}`);
+}
 export async function setMemberRole(membershipId: string, role: 'MEMBER' | 'MANAGER') {
   const user = await requireUser();
   const m = await prisma.membership.findUnique({ where: { id: membershipId } });
@@ -263,6 +310,7 @@ export async function leaveCommunity(communityId: string) {
   if (!m || m.role === 'OWNER') return;
   await prisma.membership.delete({ where: { id: m.id } });
   revalidatePath('/app/communautes');
+  revalidatePath(`/app/communautes/${communityId}`);
 }
 export async function updateProfile(formData: FormData) {
   const user = await requireUser();
@@ -298,13 +346,7 @@ export async function logout() {
 }
 async function requireCommunityManager(communityId: string) {
   const user = await requireUser();
-  const membership = await prisma.membership.findUnique({
-    where: { userId_communityId: { userId: user.id, communityId } },
-  });
-  if (
-    !membership ||
-    (membership.role !== 'OWNER' && membership.role !== 'MANAGER' && user.role !== 'ADMIN')
-  )
+  if (user.role !== 'ADMIN' && !(await isCommunityManager(user.id, communityId)))
     throw new Error('Accès non autorisé');
   return user;
 }
@@ -363,25 +405,10 @@ export async function deleteCommunity(communityId: string) {
   await prisma.community.delete({ where: { id: communityId } });
   redirect('/app/communautes');
 }
-async function canDiscuss(userId: string, needId: string) {
-  const need = await prisma.need.findUnique({
-    where: { id: needId },
-    include: { commitments: true },
-  });
-  if (!need) return false;
-  if (need.authorId === userId || need.commitments.some((c) => c.userId === userId)) return true;
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
-  if (user?.role === 'ADMIN') return true;
-  return (
-    !!need.communityId &&
-    !!(await prisma.membership
-      .findUnique({ where: { userId_communityId: { userId, communityId: need.communityId } } })
-      .then((m) => m && (m.role === 'MANAGER' || m.role === 'OWNER')))
-  );
-}
 export async function sendMessage(needId: string, formData: FormData) {
   const user = await requireUser();
-  if (!(await canDiscuss(user.id, needId))) return;
+  const need = await prisma.need.findUnique({ where: { id: needId } });
+  if (!need || !(await canDiscussNeed(user, need))) return;
   const content = String(formData.get('content') ?? '')
     .trim()
     .slice(0, 2000);
