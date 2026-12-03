@@ -15,6 +15,7 @@ import {
   canDiscussNeed,
   getApprovedMembership,
   isCommunityManager,
+  needsReviewAfterEdit,
 } from '@/lib/access';
 
 function settingBoolean(value: unknown, fallback: boolean) {
@@ -427,12 +428,7 @@ export async function updateNeed(needId: string, formData: FormData) {
   const startsAt = d.startsAt ? new Date(d.startsAt) : null;
   // Nouvelle date : les rappels déjà envoyés pour l'ancienne date doivent repartir.
   const dateChanged = (startsAt?.getTime() ?? null) !== (need.startsAt?.getTime() ?? null);
-  // Un besoin communautaire déjà publié, modifié par quelqu'un qui n'en est pas responsable,
-  // repasse en validation : sinon la modification contournerait la modération.
-  const backToReview =
-    need.communityId !== null &&
-    need.status === 'PUBLISHED' &&
-    !(await isCommunityManager(user.id, need.communityId));
+  const backToReview = await needsReviewAfterEdit(user.id, need);
   await prisma.$transaction([
     prisma.need.update({
       where: { id: needId },

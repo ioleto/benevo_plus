@@ -163,6 +163,34 @@ describe('updateNeed', () => {
     });
   });
 
+  it('un besoin refusé modifié par son auteur repasse en validation, quel que soit son rôle', async () => {
+    const member = await makeUser();
+    const manager = await makeUser();
+    const c = await makeCommunity();
+    await addMember(member.id, c);
+    await addMember(manager.id, c, 'MANAGER');
+    const a = await makeNeed({ authorId: member.id, communityId: c, status: 'REJECTED' });
+    const b = await makeNeed({ authorId: manager.id, communityId: c, status: 'REJECTED' });
+    await prisma.need.updateMany({ data: { reviewedById: manager.id } });
+
+    await as(member, () => updateNeed(a, needForm()));
+    await as(manager, () => updateNeed(b, needForm()));
+
+    expect(await needOf(a)).toMatchObject({ status: 'PENDING', reviewedById: null });
+    expect(await needOf(b)).toMatchObject({ status: 'PENDING', reviewedById: null });
+  });
+
+  it('un besoin en attente, terminé ou annulé garde son statut', async () => {
+    const member = await makeUser();
+    const c = await makeCommunity();
+    await addMember(member.id, c);
+    for (const status of ['PENDING', 'DONE', 'CANCELLED'] as const) {
+      const id = await makeNeed({ authorId: member.id, communityId: c, status });
+      await as(member, () => updateNeed(id, needForm()));
+      expect((await needOf(id)).status).toBe(status);
+    }
+  });
+
   it('un responsable qui modifie son besoin le laisse publié', async () => {
     const manager = await makeUser();
     const c = await makeCommunity();

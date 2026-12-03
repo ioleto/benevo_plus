@@ -4,16 +4,13 @@ import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
 import { updateNeed } from '@/server/actions';
 import { CATEGORIES } from '@/lib/validation';
-import { isCommunityManager } from '@/lib/access';
+import { needsReviewAfterEdit } from '@/lib/access';
 export default async function ModifierBesoin({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const { id } = await params;
   const need = await prisma.need.findUnique({ where: { id } });
   if (!need || (need.authorId !== user.id && user.role !== 'ADMIN')) notFound();
-  const willNeedReview =
-    need.communityId !== null &&
-    need.status === 'PUBLISHED' &&
-    !(await isCommunityManager(user.id, need.communityId));
+  const willNeedReview = need.authorId === user.id && (await needsReviewAfterEdit(user.id, need));
   return (
     <div className="mx-auto max-w-2xl">
       <Link href="/app/mes-besoins" className="text-sm underline">
@@ -22,8 +19,9 @@ export default async function ModifierBesoin({ params }: { params: Promise<{ id:
       <h1 className="mt-4 text-3xl font-bold">Modifier le besoin</h1>
       {willNeedReview && (
         <p className="mt-3 rounded-xl bg-[#fbf7ef] p-3 text-sm">
-          Ce besoin est publié dans une communauté : après modification, il sera de nouveau soumis à
-          la validation de ses responsables et masqué du fil en attendant.
+          {need.status === 'REJECTED'
+            ? 'Ce besoin a été refusé : après modification, il sera de nouveau soumis à la validation des responsables de la communauté.'
+            : 'Ce besoin est publié dans une communauté : après modification, il sera de nouveau soumis à la validation de ses responsables et masqué du fil en attendant.'}
         </p>
       )}
       <form action={updateNeed.bind(null, need.id)} className="card mt-6 space-y-4">

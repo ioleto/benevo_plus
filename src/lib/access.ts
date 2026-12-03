@@ -85,3 +85,19 @@ export async function canDiscussNeed(user: Viewer, need: NeedForAccess) {
   if (await hasPrivilegedAccess(user, need)) return true;
   return isCommitted(user.id, need.id);
 }
+
+/**
+ * Après modification par son auteur, le besoin doit-il repasser en validation ?
+ * - un besoin refusé : toujours (c'est une nouvelle soumission) ;
+ * - un besoin communautaire publié : si l'auteur n'est pas responsable de la communauté,
+ *   sinon la modification contournerait la modération.
+ */
+export async function needsReviewAfterEdit(
+  userId: string,
+  need: { status: string; communityId: string | null },
+) {
+  if (!need.communityId) return false;
+  if (need.status === 'REJECTED') return true;
+  if (need.status !== 'PUBLISHED') return false;
+  return !(await isCommunityManager(userId, need.communityId));
+}
