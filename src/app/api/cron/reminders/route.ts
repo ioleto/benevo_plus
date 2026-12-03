@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendEmail } from '@/lib/email';
+import { generateNextOccurrences } from '@/lib/recurrence';
 
 /** Comparaison à temps constant du jeton ; refuse tout si CRON_SECRET est absent. */
 function isAuthorized(request: Request) {
@@ -26,6 +27,13 @@ export async function POST(request: Request) {
   }
 
   const now = new Date();
+  // Récurrence d'abord : une occurrence créée pour demain reçoit ses rappels au même passage.
+  let occurrences = 0;
+  try {
+    occurrences = await generateNextOccurrences(now);
+  } catch (error) {
+    console.error('[cron] Échec de la création des occurrences', error);
+  }
   const upcoming = await prisma.need.findMany({
     where: {
       startsAt: { gte: now, lte: new Date(now.getTime() + 24 * 60 * 60 * 1000) },
@@ -95,5 +103,5 @@ export async function POST(request: Request) {
     }
   }
 
-  return NextResponse.json({ needs: upcoming.length, reminders, alerts, failures });
+  return NextResponse.json({ needs: upcoming.length, occurrences, reminders, alerts, failures });
 }

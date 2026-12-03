@@ -1,4 +1,4 @@
-import type { MemberRole, NeedStatus, CommunityVisibility } from '@prisma/client';
+import type { MemberRole, NeedStatus, CommunityVisibility, Recurrence } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import type { TestUser } from './context';
 
@@ -59,6 +59,8 @@ export async function makeNeed(opts: {
   minSlots?: number | null;
   startsAt?: Date | null;
   points?: number;
+  recurrence?: Recurrence;
+  recurrenceEnd?: Date | null;
 }) {
   const id = next('need');
   await prisma.need.create({
@@ -74,6 +76,8 @@ export async function makeNeed(opts: {
       minSlots: opts.minSlots ?? null,
       startsAt: opts.startsAt ?? null,
       points: opts.points ?? 10,
+      recurrence: opts.recurrence ?? 'NONE',
+      recurrenceEnd: opts.recurrenceEnd ?? null,
     },
   });
   return id;

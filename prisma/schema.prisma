@@ -151,6 +151,7 @@ model Need {
   minSlots      Int?
   recurrence    Recurrence   @default(NONE)
   recurrenceEnd DateTime?
+  previousOccurrenceId String?  @unique
   points        Int          @default(10)
   viewCount     Int          @default(0)
   lowTurnoutAlertSentAt DateTime?
@@ -165,6 +166,8 @@ model Need {
   commitments   Commitment[]
   messages      Message[]
   swipes        Swipe[]
+  previousOccurrence Need?  @relation("Recurrence", fields: [previousOccurrenceId], references: [id], onDelete: SetNull)
+  nextOccurrence     Need?  @relation("Recurrence")
 
   @@index([status, communityId])
 }
