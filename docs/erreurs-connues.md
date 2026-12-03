@@ -41,6 +41,13 @@ Journal des pannes et régressions déjà rencontrées, avec leur cause et la fa
 
 ## Production et Docker
 
+### Dates de début décalées d'une ou deux heures
+
+- **Symptôme :** une mission saisie « 10:00 » est annoncée « 11:00 » (hiver) ou « 12:00 » (été) dans l'e-mail de rappel, et le rappel part 1 à 2 h trop tard.
+- **Cause :** le champ `datetime-local` n'a pas de fuseau ; `new Date("2026-07-01T10:00")` le lisait dans le fuseau du conteneur, qui est UTC.
+- **Correctif :** `src/lib/dates.ts` lit la saisie et affiche les dates en heure de Paris, quel que soit le fuseau du serveur. Les besoins déjà enregistrés doivent être décalés une fois : voir [`docs/fuseau-horaire.md`](fuseau-horaire.md).
+- **Prévention :** ne jamais appeler `new Date(chaine)` ni `toLocaleString()` sans `timeZone` sur une date de mission ; passer par `parseDateTimeInput`, `toDateTimeInput` et `formatDateTime`. `tests/fuseau.test.ts` tourne avec un serveur en UTC, à New York et à Auckland.
+
 ### Production : `502 Bad Gateway` et serveur lié à l’identifiant du conteneur
 
 - **Symptôme :** le reverse proxy renvoie `502 Bad Gateway` et les logs Next.js standalone affichent `Local: http://<id-du-conteneur>:3000` (par exemple `http://0882300b0329:3000`) au lieu de `0.0.0.0`.
