@@ -128,7 +128,7 @@ Pour chaque PR, dans cet ordre :
 1. Vérifier que sa base est `main` : bouton **Edit** à côté du titre, et choisir `main` si besoin. GitHub le fait de lui-même si la branche de la PR précédente a été supprimée après sa fusion.
 2. Attendre que la CI soit verte.
 3. Fusionner avec **Create a merge commit**. Ne pas utiliser **Squash** ni **Rebase** : ils réécrivent les commits, et la PR suivante afficherait alors en double ou en conflit les changements déjà fusionnés.
-4. Cliquer sur **Delete branch** : la PR suivante est alors rebasée automatiquement sur `main`.
+4. Cliquer sur **Delete branch** : GitHub change alors automatiquement la base de la PR suivante en `main`. La suppression automatique des branches est désactivée sur ce dépôt.
 
 Ne jamais pousser directement sur `main`. Déployer une seule fois, quand tout est fusionné et que la CI de `main` est verte.
 
@@ -148,9 +148,23 @@ SELECT indexname FROM pg_indexes WHERE tablename = 'Session';
 SELECT count(*) AS doublons FROM (SELECT "sessionToken" FROM "Session" GROUP BY 1 HAVING count(*) > 1) d;
 ```
 
-Résultat attendu : aucune contrainte de type `p`, un index `Session_sessionToken_key`, et `doublons = 0`. Si des doublons apparaissent, **ne pas déployer** : la migration échouerait.
+Deux états sont normaux :
+- base créée autrefois par `db push` : aucune contrainte de type `p`, mais un index `Session_sessionToken_key` ;
+- base créée par les migrations : une contrainte `Session_pkey` de type `p` existe déjà.
 
-**b. Séries récurrentes (décembre 2026, PR #36).** Au premier passage du cron, chaque série déjà commencée reçoit une occurrence à sa prochaine date future, même une série ancienne. Pour voir lesquelles :
+Dans les deux cas, il faut `doublons = 0`. S'il y a des doublons, **ne pas déployer** : la migration échouerait.
+
+**b. Historique des migrations (décembre 2026).** La table `_prisma_migrations` existe-t-elle déjà ?
+
+```sql
+SELECT to_regclass('public._prisma_migrations') AS table_migrations;
+SELECT migration_name, finished_at FROM _prisma_migrations ORDER BY migration_name;  -- seulement si elle existe
+```
+
+- La table n'existe pas (base créée par `db push`) : au démarrage, la migration initiale sera marquée comme appliquée. Le journal affichera `[benevo+] Base existante détectée: marquage de 20261021120000_initial comme appliquée.`
+- La table existe : vérifier que chaque ligne a un `finished_at`. Une migration restée sans `finished_at` bloque `migrate deploy` : ne pas déployer, voir [docs/erreurs-connues.md](docs/erreurs-connues.md).
+
+**c. Séries récurrentes (décembre 2026, PR #36).** Au premier passage du cron, chaque série déjà commencée reçoit une occurrence à sa prochaine date future, même une série ancienne. Pour voir lesquelles :
 
 ```sql
 SELECT id, title, recurrence, "startsAt", "recurrenceEnd", status
@@ -162,7 +176,7 @@ WHERE recurrence <> 'NONE' AND "startsAt" <= now() AT TIME ZONE 'UTC'
 
 Pour arrêter une série obsolète, passer ce besoin en `CANCELLED` ou sa récurrence à `NONE` (étape 3).
 
-**c. Fuseau horaire (décembre 2026, PR #38).** Lire d'abord [docs/fuseau-horaire.md](docs/fuseau-horaire.md), puis :
+**d. Fuseau horaire (décembre 2026, PR #38).** Lire d'abord [docs/fuseau-horaire.md](docs/fuseau-horaire.md), puis :
 
 ```bash
 docker exec benevo-plus node -e "console.log(Intl.DateTimeFormat().resolvedOptions().timeZone)"
@@ -190,7 +204,7 @@ Pour raccourcir l'interruption avec Compose, construire l'image avant d'arrêter
    ```bash
    docker exec -i benevo-plus-db psql -U benevo -d benevo < scripts/sql/fuseau-decalage.sql
    ```
-4. **(décembre 2026, si besoin)** Arrêter les séries récurrentes obsolètes repérées à l'étape 2b :
+4. **(décembre 2026, si besoin)** Arrêter les séries récurrentes obsolètes repérées à l'étape 2c :
    ```sql
    UPDATE "Need" SET recurrence = 'NONE' WHERE id IN ('…');
    ```
@@ -203,7 +217,10 @@ Pour raccourcir l'interruption avec Compose, construire l'image avant d'arrêter
    ```bash
    docker compose logs -f app
    ```
-   Il faut voir les migrations appliquées, puis le serveur prêt. Si le conteneur redémarre en boucle, voir [docs/erreurs-connues.md](docs/erreurs-connues.md).
+   Il faut voir les migrations appliquées, puis le serveur prêt. Pour la mise en production de décembre 2026, ce sont :
+   - `20261203120000_rappels_envoyes` ;
+   - `20261203130000_session_cle_primaire` ;
+   - `20261204120000_recurrence_occurrences`. Si le conteneur redémarre en boucle, voir [docs/erreurs-connues.md](docs/erreurs-connues.md).
 
 #### 4. Vérifications après le déploiement
 
@@ -215,6 +232,8 @@ Pour raccourcir l'interruption avec Compose, construire l'image avant d'arrêter
   - les interrupteurs de notifications reflètent les valeurs enregistrées ;
   - envoyer un e-mail de test.
 - Fuseau : un besoin saisi à 10:00 s'affiche à 10:00 dans son formulaire de modification et sur sa fiche admin. Un besoin existant garde l'heure qu'il affichait avant.
+- **(décembre 2026)** Les nouveaux e-mails sont activés par défaut dès le démarrage : désistement, besoin publié ou refusé, adhésion acceptée, besoin modifié par un responsable. Les décocher dans `/app/admin` si vous ne les voulez pas tous.
+- **(décembre 2026)** Au premier passage du cron, chaque bénévole engagé sur une mission des prochaines 24 h reçoit un rappel, puis plus jamais pour cette mission. L'ancienne version renvoyait un rappel toutes les 5 minutes.
 - Après 5 minutes, regarder `docker compose logs cron` (pas d'erreur), puis les nouvelles occurrences :
   ```sql
   SELECT id, title, "startsAt" FROM "Need" WHERE "previousOccurrenceId" IS NOT NULL;
