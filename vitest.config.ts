@@ -5,6 +5,8 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  // Le tsconfig garde le JSX tel quel pour Next.js ; les tests ont besoin qu'il soit compilé.
+  esbuild: { jsx: 'automatic' },
   test: {
     include: ['tests/**/*.test.ts'],
     globalSetup: ['tests/global-setup.ts'],

@@ -32,6 +32,13 @@ Journal des pannes et régressions déjà rencontrées, avec leur cause et la fa
 - **Correctif :** schéma en `@id` et migration `20261203130000_session_cle_primaire`, qui amène les deux états au même résultat.
 - **Prévention :** après toute modification du schéma, vérifier que `npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url <base vide>` ne renvoie rien.
 
+### Profil : chaque enregistrement efface la bio, la ville et le classement
+
+- **Symptôme :** après « Enregistrer » sur `/app/profil`, la bio et la ville sont vidées, l’utilisateur disparaît du classement, et la case « notifications e-mail » n’a aucun effet.
+- **Cause :** la PR #7 a tronqué la page profil : seuls prénom et nom restaient dans le formulaire, mais `updateProfile` continuait d’écrire `bio`, `city` et `showOnLeaderboard` à partir de champs absents. La PR #11 a ajouté la case `emailNotifications` sans que l’action la lise.
+- **Correctif :** page restaurée depuis sa dernière version complète (813dc33) et `emailNotificationsEnabled` enregistré.
+- **Prévention :** `tests/profil.test.ts` soumet le formulaire réellement rendu par la page. Si un champ disparaît du formulaire, le test échoue. Un formulaire doit envoyer tous les champs que lit son action : une case décochée vaut « non ».
+
 ## Production et Docker
 
 ### Production : `502 Bad Gateway` et serveur lié à l’identifiant du conteneur

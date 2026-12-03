@@ -1,34 +1,108 @@
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
+import { haloFor, nextHalo, BADGES } from '@/lib/gamification';
 import { updateProfile, deleteAccount } from '@/server/actions';
+
+// Le formulaire doit envoyer TOUS les champs lus par updateProfile : une case décochée
+// est absente du formulaire et vaut « non ». Voir tests/profil.test.ts.
 export default async function Profil() {
   const u = await requireUser();
   const db = await prisma.user.findUniqueOrThrow({
     where: { id: u.id },
     include: { badges: true },
   });
+  const halo = haloFor(db.points),
+    next = nextHalo(db.points);
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <h1 className="text-3xl font-bold">{db.name ?? 'Mon profil'}</h1>
+      <div className="card flex items-center gap-5">
+        <div className="text-5xl">{halo.emoji}</div>
+        <div>
+          <p className="text-2xl font-bold">{db.points} points</p>
+          <p>
+            {halo.name}
+            {next && (
+              <span className="text-black/50">
+                {' '}
+                · encore {next.min - db.points} pour {next.name}
+              </span>
+            )}
+          </p>
+        </div>
+      </div>
       <form action={updateProfile} className="card space-y-3">
-        <input name="firstName" defaultValue={db.firstName ?? ''} />
-        <input name="lastName" defaultValue={db.lastName ?? ''} />
-        <label>
+        <h2 className="text-xl font-bold">Mes informations</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <input
+            name="firstName"
+            defaultValue={db.firstName ?? ''}
+            placeholder="Prénom"
+            aria-label="Prénom"
+            maxLength={60}
+            className="w-full rounded-xl border p-3"
+          />
+          <input
+            name="lastName"
+            defaultValue={db.lastName ?? ''}
+            placeholder="Nom"
+            aria-label="Nom"
+            maxLength={60}
+            className="w-full rounded-xl border p-3"
+          />
+        </div>
+        <textarea
+          name="bio"
+          defaultValue={db.bio ?? ''}
+          placeholder="Une phrase sur vous"
+          aria-label="Présentation"
+          maxLength={280}
+          className="w-full rounded-xl border p-3"
+        />
+        <input
+          name="city"
+          defaultValue={db.city ?? ''}
+          placeholder="Ville"
+          aria-label="Ville"
+          maxLength={80}
+          className="w-full rounded-xl border p-3"
+        />
+        <label className="flex gap-2">
+          <input type="checkbox" name="leaderboard" defaultChecked={db.showOnLeaderboard} />
+          Apparaître au classement
+        </label>
+        <label className="flex gap-2">
           <input
             type="checkbox"
             name="emailNotifications"
             defaultChecked={db.emailNotificationsEnabled}
-          />{' '}
+          />
           Recevoir les notifications e-mail
         </label>
         <button className="btn-primary">Enregistrer</button>
       </form>
-      <a href="/api/rgpd/export" className="btn" download>
-        Télécharger mes données (JSON)
-      </a>
-      <form action={deleteAccount}>
-        <button className="btn">Supprimer mon compte</button>
-      </form>
+      <div className="card">
+        <h2 className="text-xl font-bold">Badges</h2>
+        <div className="mt-3 flex flex-wrap gap-3">
+          {db.badges.map((b) => (
+            <span className="rounded-full bg-[#fbf7ef] px-3 py-2 text-sm" key={b.id}>
+              {BADGES[b.badge]?.emoji} {BADGES[b.badge]?.label ?? b.badge}
+            </span>
+          ))}
+        </div>
+      </div>
+      <section id="parametres" className="card">
+        <h2 className="text-xl font-bold">Paramètres</h2>
+        <p className="text-sm text-black/60">Gérez vos données personnelles.</p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <a href="/api/rgpd/export" className="btn-or" download>
+            Télécharger mes données (JSON)
+          </a>
+          <form action={deleteAccount}>
+            <button className="btn border border-red-200 text-red-700">Supprimer mon compte</button>
+          </form>
+        </div>
+      </section>
     </div>
   );
 }

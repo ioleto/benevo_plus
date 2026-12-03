@@ -330,9 +330,17 @@ export async function updateProfile(formData: FormData) {
       firstName,
       lastName,
       ...(displayName ? { name: displayName } : {}),
-      bio: String(formData.get('bio') ?? '').slice(0, 280) || null,
-      city: String(formData.get('city') ?? '').slice(0, 80) || null,
+      bio:
+        String(formData.get('bio') ?? '')
+          .trim()
+          .slice(0, 280) || null,
+      city:
+        String(formData.get('city') ?? '')
+          .trim()
+          .slice(0, 80) || null,
+      // Cases à cocher : absentes du formulaire quand elles sont décochées.
       showOnLeaderboard: formData.get('leaderboard') === 'on',
+      emailNotificationsEnabled: formData.get('emailNotifications') === 'on',
     },
   });
   revalidatePath('/app/profil');
