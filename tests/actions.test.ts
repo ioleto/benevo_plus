@@ -207,7 +207,7 @@ describe('updateNeed', () => {
     expect((await needOf(id)).status).toBe('PUBLISHED');
   });
 
-  it("refuse la modification par quelqu'un d'autre que l'auteur", async () => {
+  it('refuse la modification par un utilisateur sans droit sur le besoin', async () => {
     const author = await makeUser();
     const other = await makeUser();
     const id = await makeNeed({ authorId: author.id });
