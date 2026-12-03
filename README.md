@@ -105,7 +105,7 @@ Guides détaillés :
 
 ### Checklist de mise en production
 
-À suivre pour chaque mise à jour. Les étapes marquées **(décembre 2026)** concernent la mise en production des lots 1 à 3 (PR #32 à #40) ; elles ne seront plus nécessaires ensuite.
+À suivre pour chaque mise à jour. Les étapes marquées **(décembre 2026)** concernent la mise en production des lots 1 à 3 (PR #32 à #41) ; elles ne seront plus nécessaires ensuite.
 
 #### 1. Fusionner les PR, dans l'ordre, avec des merge commits
 
@@ -122,6 +122,7 @@ Les PR sont empilées : chacune a pour base la branche de la précédente.
 | 7 | #38 | fuseau horaire |
 | 8 | #39 | modification d'un besoin par les responsables |
 | 9 | #40 | cette checklist |
+| 10 | #41 | date de début sur la fiche du besoin |
 
 Pour chaque PR, dans cet ordre :
 
