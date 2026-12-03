@@ -31,13 +31,17 @@ export async function sendTestEmail(formData: FormData) {
   revalidatePath('/app/admin');
 }
 
-export async function suspendUser(formData: FormData) {
-  await requireAdmin();
-  await prisma.user.update({
-    where: { id: String(formData.get('id')) },
-    data: { suspended: true },
-  });
+/** Suspend ou réactive un compte. Un administrateur ne peut pas suspendre son propre compte. */
+export async function setUserSuspended(formData: FormData) {
+  const admin = await requireAdmin();
+  const id = String(formData.get('id') ?? '');
+  const suspended = formData.get('suspended') === 'true';
+  if (!id) return;
+  if (suspended && id === admin.id)
+    throw new Error('Vous ne pouvez pas suspendre votre propre compte.');
+  await prisma.user.update({ where: { id }, data: { suspended } });
   revalidatePath('/app/admin');
+  revalidatePath('/app/admin/users');
 }
 
 export async function deleteCommunity(formData: FormData) {

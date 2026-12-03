@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin';
+import { setUserSuspended } from '@/app/app/admin/actions';
 import { prisma } from '@/lib/prisma';
 export const dynamic = 'force-dynamic';
 export default async function AdminUsersPage() {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const users = await prisma.user.findMany({
     orderBy: { createdAt: 'desc' },
     include: {
@@ -30,6 +31,7 @@ export default async function AdminUsersPage() {
               <th className="p-4">Communautés</th>
               <th className="p-4">Missions</th>
               <th className="p-4">Statut</th>
+              <th className="p-4">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -49,6 +51,19 @@ export default async function AdminUsersPage() {
                 <td className="p-4">
                   {user.suspended ? 'Suspendu' : 'Actif'}
                   {user.role === 'ADMIN' ? ' · Admin' : ''}
+                </td>
+                <td className="p-4">
+                  {user.id === admin.id ? (
+                    <span className="text-black/60">Vous</span>
+                  ) : (
+                    <form action={setUserSuspended}>
+                      <input type="hidden" name="id" value={user.id} />
+                      <input type="hidden" name="suspended" value={String(!user.suspended)} />
+                      <button className="btn border border-slate-200">
+                        {user.suspended ? 'Réactiver' : 'Suspendre'}
+                      </button>
+                    </form>
+                  )}
                 </td>
               </tr>
             ))}
