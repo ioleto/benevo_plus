@@ -81,7 +81,7 @@ describe('Mes besoins', () => {
     const past = await makeNeed({ authorId: user.id, startsAt: at(-DAY) });
     const done = await makeNeed({ authorId: user.id, startsAt: at(-10 * DAY), status: 'DONE' });
 
-    const page = await as(user, () => MesBesoins());
+    const page = await as(user, () => MesBesoins({}));
     const text = textOf(page);
     expect(text).not.toMatch(/PUBLISHED|PENDING|DONE|weekly/);
     expect(text).toContain('Publié');

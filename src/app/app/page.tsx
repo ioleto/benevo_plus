@@ -1,8 +1,10 @@
 import Link from 'next/link';
-import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
 import { swipe } from '@/server/actions';
-import { visiblePublishedNeedsWhere } from '@/lib/access';
+import { FEED_MAX, FEED_PAGE, feedLimit, feedNeeds } from '@/lib/feed';
+import { formatCardDateTime } from '@/lib/dates';
+import { noticeFrom } from '@/lib/messages';
+import { Notice } from '@/components/Notice';
 
 const recurrenceLabels: Record<string, string> = {
   NONE: '',
@@ -12,18 +14,17 @@ const recurrenceLabels: Record<string, string> = {
   MONTHLY: 'Chaque mois',
 };
 
-export default async function AppHome() {
+export default async function AppHome({
+  searchParams,
+}: {
+  searchParams?: Promise<{ n?: string; erreur?: string; ok?: string }>;
+}) {
+  const params = await searchParams;
+  const notice = noticeFrom(params);
   const user = await requireUser();
-  const needs = await prisma.need.findMany({
-    where: {
-      ...visiblePublishedNeedsWhere(user.id),
-      authorId: { not: user.id },
-      swipes: { none: { userId: user.id } },
-    },
-    include: { community: true, commitments: true },
-    orderBy: { createdAt: 'desc' },
-    take: 12,
-  });
+  const limit = feedLimit(params?.n);
+  const now = new Date();
+  const { needs, hasMore } = await feedNeeds(user.id, limit, now);
 
   return (
     <div className="space-y-7">
@@ -43,6 +44,7 @@ export default async function AppHome() {
           Publier un besoin
         </Link>
       </div>
+      <Notice notice={notice} floating />
       {needs.length === 0 ? (
         <div className="card py-12 text-center">
           <p className="text-4xl" aria-hidden="true">
@@ -57,6 +59,8 @@ export default async function AppHome() {
         <div className="grid gap-5 md:grid-cols-2">
           {needs.map((n) => {
             const full = n.commitments.length >= n.slots;
+            // Date commencée d'une série, en attendant que le cron crée la suivante.
+            const started = n.startsAt !== null && n.startsAt <= now;
             return (
               <article className="card flex flex-col" key={n.id}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -65,7 +69,21 @@ export default async function AppHome() {
                     {full ? 'Mission complète' : `+${n.points} pts`}
                   </span>
                 </div>
-                <h2 className="mt-5 text-xl font-bold">{n.title}</h2>
+                <h2 className="mt-5 text-xl font-bold">
+                  <Link href={`/app/besoins/${n.id}`} className="hover:underline">
+                    {n.title}
+                  </Link>
+                </h2>
+                <p className="mt-1 text-sm font-semibold text-[#14213d]">
+                  {n.startsAt ? (
+                    <time dateTime={n.startsAt.toISOString()}>
+                      {formatCardDateTime(n.startsAt, now)}
+                    </time>
+                  ) : (
+                    'Sans date fixe'
+                  )}
+                  {started && ' · en cours, prochaine date bientôt'}
+                </p>
                 <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">
                   {n.description}
                 </p>
@@ -82,20 +100,27 @@ export default async function AppHome() {
                   </span>
                 </div>
                 <div className="mt-6 flex gap-3">
-                  <form action={swipe.bind(null, n.id, 'LEFT')} className="flex-1">
+                  <form action={swipe.bind(null, n.id, 'LEFT', 'fil')} className="flex-1">
                     <button className="btn w-full border border-slate-200 text-slate-600 hover:bg-slate-50">
                       Passer
                     </button>
                   </form>
-                  <form action={swipe.bind(null, n.id, 'RIGHT')} className="flex-1">
-                    <button className="btn-or w-full" disabled={full}>
-                      {full ? 'Complète' : 'J’aide !'}
+                  <form action={swipe.bind(null, n.id, 'RIGHT', 'fil')} className="flex-1">
+                    <button className="btn-or w-full" disabled={full || started}>
+                      {started ? 'Commencée' : full ? 'Complète' : 'J’aide !'}
                     </button>
                   </form>
                 </div>
               </article>
             );
           })}
+        </div>
+      )}
+      {hasMore && limit < FEED_MAX && (
+        <div className="text-center">
+          <Link href={`/app?n=${limit + FEED_PAGE}`} scroll={false} className="btn inline-block">
+            Voir plus de missions
+          </Link>
         </div>
       )}
     </div>
