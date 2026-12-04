@@ -60,6 +60,13 @@ jobs:
       - run: npx prisma generate
       - run: npm test
 
+  backup-scripts:
+    name: Scripts de sauvegarde et de restauration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh tests/scripts/sauvegarde.sh
+
   docker:
     name: Build Docker image
     runs-on: ubuntu-latest

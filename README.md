@@ -195,11 +195,9 @@ Pour raccourcir l'interruption avec Compose, construire l'image avant d'arrêter
    ```bash
    docker compose stop app cron
    ```
-2. Faire une sauvegarde, puis vérifier que le fichier n'est pas vide :
+2. Faire une sauvegarde. Le script vérifie qu'elle est lisible et affiche sa taille :
    ```bash
-   mkdir -p backups
-   docker exec benevo-plus-db pg_dump -U benevo -d benevo -Fc > backups/avant-maj-$(date +%Y%m%d-%H%M).dump
-   ls -lh backups/
+   scripts/backup-db.sh backups/avant-maj-$(date +%Y%m%d-%H%M).dump
    ```
 3. **(décembre 2026, après accord)** Décaler les dates enregistrées en UTC, une seule fois :
    ```bash
@@ -245,15 +243,35 @@ Pour raccourcir l'interruption avec Compose, construire l'image avant d'arrêter
 Les migrations ne s'annulent pas automatiquement. Pour revenir en arrière :
 
 1. Arrêter `app` et `cron`.
-2. Restaurer la sauvegarde de l'étape 3. L'opération est destructive : elle remplace tout le contenu de la base.
+2. Restaurer la sauvegarde de l'étape 3. L'opération est destructive : elle remplace tout le contenu de la base (voir « Sauvegardes et restauration » ci-dessous).
    ```bash
-   docker exec -i benevo-plus-db pg_restore --clean --if-exists --no-owner -U benevo -d benevo < backups/avant-maj-….dump
+   CONFIRM_RESTORE=YES scripts/restore-db.sh backups/avant-maj-….dump
    ```
 3. Redéployer l'ancienne version de l'application.
 
 ### Sauvegardes et restauration
 
-Le service `backup` produit `backups/benevo-<date>.dump`. Pour une sauvegarde manuelle : `scripts/backup-db.sh`. Pour restaurer : `CONFIRM_RESTORE=YES scripts/restore-db.sh backups/benevo-….dump` (opération destructive). Faire une sauvegarde avant toute mise à jour qui contient une migration.
+Le service `backup` produit chaque jour `backups/benevo-<date>.dump` et garde 14 jours de sauvegardes (`BACKUP_RETENTION_DAYS`). Faire en plus une sauvegarde manuelle avant toute mise à jour qui contient une migration.
+
+Les deux scripts se lancent sur la machine qui fait tourner Docker, depuis une copie du dépôt. Ils passent par `docker exec` dans le conteneur `benevo-plus-db` : pas de port PostgreSQL à exposer, pas de client PostgreSQL ni de mot de passe à fournir sur l'hôte.
+
+```bash
+# Sauvegarde : backups/benevo-<date>.dump, ou le fichier indiqué
+scripts/backup-db.sh
+scripts/backup-db.sh backups/avant-maj.dump
+
+# Restauration (destructive) : l'application et le cron doivent être arrêtés
+docker compose stop app cron
+CONFIRM_RESTORE=YES scripts/restore-db.sh backups/benevo-….dump
+docker compose start app cron
+```
+
+- La sauvegarde est écrite dans un fichier temporaire, puis vérifiée (`pg_restore --list`) avant d'être conservée.
+- La restauration refuse de démarrer si `benevo-plus` ou `benevo-plus-cron` tourne, ou si le fichier n'est pas une sauvegarde lisible.
+- Avant de restaurer, elle sauvegarde l'état actuel dans `backups/benevo-avant-restauration-<date>.dump`.
+- Elle se fait en une seule transaction : le schéma est recréé vide puis rempli. En cas d'erreur, la base reste telle qu'elle était.
+- Une table créée par une migration plus récente que la sauvegarde disparaît, avec la ligne correspondante de `_prisma_migrations`. Redéployez la version de l'application qui correspond à la sauvegarde.
+- Autres noms de conteneurs : variables `DB_CONTAINER` et `APP_CONTAINERS`.
 
 ## Tests
 
@@ -264,7 +282,9 @@ createdb benevo_test   # ou via psql / docker
 TEST_DATABASE_URL=postgresql://benevo:benevo@localhost:5432/benevo_test npm test
 ```
 
-La CI (`.github/workflows/ci.yml`) lance le lint, Prettier, le typecheck, le build, les tests (avec un service PostgreSQL) et le build de l’image Docker.
+Les scripts de sauvegarde et de restauration ont leur propre test, qui démarre un PostgreSQL jetable dans Docker : `npm run test:sauvegarde`.
+
+La CI (`.github/workflows/ci.yml`) lance le lint, Prettier, le typecheck, le build, les tests (avec un service PostgreSQL), le test des scripts de sauvegarde et le build de l’image Docker.
 
 ## Avant de pousser
 
