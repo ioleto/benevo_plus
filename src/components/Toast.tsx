@@ -7,7 +7,7 @@ export function Toast({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(true);
   if (!open) return null;
   return (
-    <div className="fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md items-center gap-1 rounded-2xl shadow-xl">
+    <div className="fixed inset-x-3 bottom-[calc(var(--tabbar)+0.75rem)] z-40 mx-auto flex max-w-md items-center gap-1 rounded-2xl shadow-xl">
       <div className="min-w-0 flex-1">{children}</div>
       <button
         type="button"
