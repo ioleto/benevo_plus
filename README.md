@@ -6,7 +6,7 @@ Bénévo+ est une application web de bénévolat pour les paroisses et les assoc
 
 - **Fil** (`/app`) : les besoins ouverts que l’utilisateur peut voir, du plus récent au plus ancien. On s’engage avec « J’aide ! ».
 - **Besoins** : date, nombre de places (et minimum souhaité), catégorie, ville. Une discussion est réservée à l’auteur, aux bénévoles engagés et aux responsables. L’auteur confirme la participation, ce qui crédite des points et des badges.
-- **Communautés** (`/app/communautes`) : publiques ou privées, avec code d’accès et validation des adhésions en option. Les besoins publiés par un simple membre sont validés par un responsable (file « Besoins à valider »). S’il modifie ensuite un besoin publié, celui-ci repasse en validation.
+- **Communautés** (`/app/communautes`) : publiques ou privées, avec code d’accès et validation des adhésions en option. Les besoins publiés par un simple membre sont validés par un responsable (file « Besoins à valider »).
 - **Explorateur et carte** : recherche des communautés publiques et carte Leaflet/OpenStreetMap des communautés géolocalisées.
 - **Rappels e-mail** : un rappel à chaque bénévole dans les 24 h qui précèdent une mission, et une alerte à l’auteur si le minimum de participants n’est pas atteint.
 - **Administration** (`/app/admin`) : configuration SMTP, notifications, comptes (suspension et réactivation), besoins.
@@ -19,6 +19,10 @@ Elles sont centralisées dans `src/lib/access.ts`.
 - Un besoin publié est visible par tous s’il n’appartient à aucune communauté ou si sa communauté est publique. Sinon, seuls les membres **approuvés** le voient.
 - Un besoin en attente ou refusé n’est visible que par son auteur, les bénévoles engagés, les responsables de la communauté et les administrateurs. Pour les autres, sa page répond 404.
 - Une adhésion en attente (`approved = false`) ne donne aucun droit, quel que soit le rôle.
+- Un besoin peut être modifié par son auteur, les administrateurs et les responsables (OWNER / MANAGER approuvés) de sa communauté. Après la modification :
+  - un besoin publié repasse en validation seulement si la modification vient d’un simple membre ; celle d’un administrateur ou d’un responsable ne demande pas de revalidation ;
+  - un besoin refusé repasse toujours en validation, quel que soit l’auteur de la modification ;
+  - quand quelqu’un d’autre que l’auteur modifie le besoin, l’auteur est prévenu par e-mail (interrupteur dans l’admin, préférence de l’utilisateur respectée).
 
 ## Stack
 

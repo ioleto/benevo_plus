@@ -17,6 +17,10 @@ export const NOTIFICATIONS = [
   },
   { key: 'notifyWithdrawal', label: 'Désistement d’un bénévole (à l’auteur du besoin)' },
   { key: 'notifyNeedReviewed', label: 'Besoin validé ou refusé (à son auteur)' },
+  {
+    key: 'notifyNeedEdited',
+    label: 'Besoin modifié par un responsable ou un administrateur (à son auteur)',
+  },
   { key: 'notifyMembershipApproved', label: 'Adhésion à une communauté acceptée (au membre)' },
 ] as const;
 

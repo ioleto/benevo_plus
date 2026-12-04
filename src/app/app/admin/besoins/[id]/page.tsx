@@ -63,6 +63,9 @@ export default async function AdminNeedDetail({ params }: { params: Promise<{ id
         <Link className="btn-or mt-5 inline-block" href={`/app/besoins/${need.id}#discussion`}>
           Ouvrir la discussion
         </Link>
+        <Link className="btn mt-5 ml-2 inline-block" href={`/app/besoins/${need.id}/modifier`}>
+          Modifier
+        </Link>
       </article>
       <section className="card">
         <h2 className="text-xl font-bold">Participants</h2>
