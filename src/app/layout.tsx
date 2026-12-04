@@ -26,7 +26,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {!user && (
           <header className="border-b border-slate-200 bg-white">
             <nav className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-              <Link href="/" aria-label="Bénévo+">
+              <Link href="/" aria-label="Bénévo+" className="cible">
                 <span className="flex items-center gap-2">
                   <img src="/icon.svg" alt="" className="h-9 w-9" />
                   <span>
@@ -36,7 +36,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </Link>
               <Link
                 href="/connexion"
-                className="text-sm text-[#14213d] underline-offset-4 hover:underline"
+                className="cible text-sm text-[#14213d] underline-offset-4 hover:underline"
               >
                 Se connecter
               </Link>
@@ -44,12 +44,20 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </header>
         )}
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
-        <footer className="border-t border-black/10 py-6 text-center text-xs text-black/60">
-          <div className="flex flex-wrap justify-center gap-4">
-            <Link href="/mentions-legales">Mentions légales</Link>
-            <Link href="/cgu">CGU</Link>
-            <Link href="/confidentialite">Confidentialité</Link>
-            <Link href="/cookies">Cookies</Link>
+        <footer className="border-t border-black/10 py-4 text-center text-xs text-black/60">
+          <div className="flex flex-wrap justify-center gap-x-4">
+            <Link href="/mentions-legales" className="cible">
+              Mentions légales
+            </Link>
+            <Link href="/cgu" className="cible">
+              CGU
+            </Link>
+            <Link href="/confidentialite" className="cible">
+              Confidentialité
+            </Link>
+            <Link href="/cookies" className="cible">
+              Cookies
+            </Link>
           </div>
           <p className="mt-2">© {new Date().getFullYear()} Bénévo+ · édité par Ioleto</p>
         </footer>

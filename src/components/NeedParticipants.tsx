@@ -24,7 +24,7 @@ export function NeedParticipants({
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="text-left text-sm underline decoration-dotted underline-offset-2"
+        className="cible text-left text-sm underline decoration-dotted underline-offset-2"
       >
         {participants.length}/{slots} inscrits
       </button>
@@ -36,7 +36,12 @@ export function NeedParticipants({
         >
           <div className="flex items-center justify-between">
             <h3 className="font-bold">Bénévoles inscrits</h3>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Fermer">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Fermer"
+              className="cible-icone -mr-3 rounded-full text-xl hover:bg-black/5"
+            >
               ×
             </button>
           </div>

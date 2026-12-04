@@ -10,7 +10,7 @@ export function CloseNeedButton({ needId }: { needId: string }) {
     >
       <button
         type="submit"
-        className="rounded-xl p-2 text-red-700 hover:bg-red-50"
+        className="cible-icone rounded-xl text-red-700 hover:bg-red-50"
         aria-label="Clôturer le besoin"
         title="Clôturer le besoin"
       >

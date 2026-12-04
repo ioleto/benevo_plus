@@ -29,7 +29,7 @@ export default async function ModifierBesoin({
     <div className="mx-auto max-w-2xl">
       <Link
         href={isAuthor ? '/app/mes-besoins' : `/app/besoins/${need.id}`}
-        className="text-sm underline"
+        className="cible text-sm underline"
       >
         {isAuthor ? '← Mes besoins' : '← Retour au besoin'}
       </Link>

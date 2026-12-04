@@ -19,7 +19,7 @@ export default async function AdminNeedDetail({ params }: { params: Promise<{ id
   if (!need) notFound();
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <Link href="/app/admin/besoins" className="text-sm underline">
+      <Link href="/app/admin/besoins" className="cible text-sm underline">
         ← Tous les besoins
       </Link>
       <article className="card">

@@ -28,7 +28,7 @@ export default async function MesBesoins() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 className="text-xl font-bold">
-                  <Link href={`/app/besoins/${n.id}`} className="hover:underline">
+                  <Link href={`/app/besoins/${n.id}`} className="cible hover:underline">
                     {n.title}
                   </Link>
                 </h2>
@@ -39,7 +39,7 @@ export default async function MesBesoins() {
               <div className="flex shrink-0 items-center gap-1">
                 <Link
                   href={`/app/besoins/${n.id}/modifier`}
-                  className="rounded-xl p-2 text-black/65 hover:bg-black/5"
+                  className="cible-icone rounded-xl text-black/65 hover:bg-black/5"
                   aria-label="Modifier le besoin"
                   title="Modifier le besoin"
                 >
