@@ -57,7 +57,7 @@ export default async function CommunityPage({
     <div className="mx-auto max-w-3xl space-y-5">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm uppercase tracking-[.2em] text-[#c9a227]">Communauté</p>
+          <p className="text-sm uppercase tracking-[.2em] text-or-texte">Communauté</p>
           <h1 className="text-3xl font-bold">{community.name}</h1>
           <Notice notice={notice} />
         </div>
@@ -72,7 +72,7 @@ export default async function CommunityPage({
         <p className="text-black/70">
           {community.description || 'Aucune description pour le moment.'}
         </p>
-        <p className="mt-3 text-sm text-black/50">
+        <p className="mt-3 text-sm text-black/60">
           {community.city || 'Lieu non précisé'} ·{' '}
           {community.visibility === 'PRIVATE' ? 'Privée' : 'Publique'} · {community._count.members}{' '}
           membre{community._count.members > 1 ? 's' : ''}
@@ -92,7 +92,7 @@ export default async function CommunityPage({
         )}
         {membership && !membership.approved && (
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <p className="text-sm font-semibold text-[#c9a227]">
+            <p className="text-sm font-semibold text-or-texte">
               Votre demande d’adhésion est en attente de validation.
             </p>
             <form action={leaveCommunity.bind(null, id)}>

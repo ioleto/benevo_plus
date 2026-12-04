@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
 import { haloFor, nextHalo, BADGES } from '@/lib/gamification';
 import { updateProfile, deleteAccount } from '@/server/actions';
+import { Field } from '@/components/Field';
 
 // Le formulaire doit envoyer TOUS les champs lus par updateProfile : une case décochée
 // est absente du formulaire et vaut « non ». Voir tests/profil.test.ts.
@@ -23,7 +24,7 @@ export default async function Profil() {
           <p>
             {halo.name}
             {next && (
-              <span className="text-black/50">
+              <span className="text-black/60">
                 {' '}
                 · encore {next.min - db.points} pour {next.name}
               </span>
@@ -34,39 +35,40 @@ export default async function Profil() {
       <form action={updateProfile} className="card space-y-3">
         <h2 className="text-xl font-bold">Mes informations</h2>
         <div className="grid gap-3 sm:grid-cols-2">
-          <input
-            name="firstName"
-            defaultValue={db.firstName ?? ''}
-            placeholder="Prénom"
-            aria-label="Prénom"
-            maxLength={60}
-            className="w-full rounded-xl border p-3"
-          />
-          <input
-            name="lastName"
-            defaultValue={db.lastName ?? ''}
-            placeholder="Nom"
-            aria-label="Nom"
-            maxLength={60}
-            className="w-full rounded-xl border p-3"
-          />
+          <Field label="Prénom">
+            <input
+              name="firstName"
+              defaultValue={db.firstName ?? ''}
+              maxLength={60}
+              className="w-full rounded-xl border p-3"
+            />
+          </Field>
+          <Field label="Nom">
+            <input
+              name="lastName"
+              defaultValue={db.lastName ?? ''}
+              maxLength={60}
+              className="w-full rounded-xl border p-3"
+            />
+          </Field>
         </div>
-        <textarea
-          name="bio"
-          defaultValue={db.bio ?? ''}
-          placeholder="Une phrase sur vous"
-          aria-label="Présentation"
-          maxLength={280}
-          className="w-full rounded-xl border p-3"
-        />
-        <input
-          name="city"
-          defaultValue={db.city ?? ''}
-          placeholder="Ville"
-          aria-label="Ville"
-          maxLength={80}
-          className="w-full rounded-xl border p-3"
-        />
+        <Field label="Présentation" hint="facultatif">
+          <textarea
+            name="bio"
+            defaultValue={db.bio ?? ''}
+            placeholder="Une phrase sur vous"
+            maxLength={280}
+            className="w-full rounded-xl border p-3"
+          />
+        </Field>
+        <Field label="Ville" hint="facultatif">
+          <input
+            name="city"
+            defaultValue={db.city ?? ''}
+            maxLength={80}
+            className="w-full rounded-xl border p-3"
+          />
+        </Field>
         <label className="flex gap-2">
           <input type="checkbox" name="leaderboard" defaultChecked={db.showOnLeaderboard} />
           Apparaître au classement

@@ -31,32 +31,32 @@ export default async function AdminNeedDetail({ params }: { params: Promise<{ id
         <p className="mt-3 whitespace-pre-wrap">{need.description}</p>
         <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-black/50">Auteur</dt>
+            <dt className="text-black/60">Auteur</dt>
             <dd>{need.author.name || need.author.email}</dd>
           </div>
           <div>
-            <dt className="text-black/50">Communauté</dt>
+            <dt className="text-black/60">Communauté</dt>
             <dd>{need.community?.name || 'Public'}</dd>
           </div>
           <div>
-            <dt className="text-black/50">Début</dt>
+            <dt className="text-black/60">Début</dt>
             <dd>{(need.startsAt && formatDateTime(need.startsAt)) || 'Non précisé'}</dd>
           </div>
           <div>
-            <dt className="text-black/50">Participants</dt>
+            <dt className="text-black/60">Participants</dt>
             <dd>
               {need.commitments.length}/{need.slots} (min. {need.minSlots || '—'})
             </dd>
           </div>
           <div>
-            <dt className="text-black/50">Récurrence</dt>
+            <dt className="text-black/60">Récurrence</dt>
             <dd>
               {need.recurrence}
               {need.recurrenceEnd ? ` jusqu’au ${formatCalendarDate(need.recurrenceEnd)}` : ''}
             </dd>
           </div>
           <div>
-            <dt className="text-black/50">Créé le</dt>
+            <dt className="text-black/60">Créé le</dt>
             <dd>{formatDateTime(need.createdAt)}</dd>
           </div>
         </dl>
@@ -77,7 +77,7 @@ export default async function AdminNeedDetail({ params }: { params: Promise<{ id
               </p>
             ))
           ) : (
-            <p className="text-black/50">Aucun participant.</p>
+            <p className="text-black/60">Aucun participant.</p>
           )}
         </div>
       </section>
@@ -89,11 +89,11 @@ export default async function AdminNeedDetail({ params }: { params: Promise<{ id
               <div key={m.id} className="rounded-xl bg-[#fbf7ef] p-3">
                 <b>{m.author.name || m.author.email}</b>
                 <p className="text-sm">{m.content}</p>
-                <time className="text-xs text-black/50">{formatDateTime(m.createdAt)}</time>
+                <time className="text-xs text-black/60">{formatDateTime(m.createdAt)}</time>
               </div>
             ))
           ) : (
-            <p className="text-black/50">Aucun message.</p>
+            <p className="text-black/60">Aucun message.</p>
           )}
         </div>
       </section>

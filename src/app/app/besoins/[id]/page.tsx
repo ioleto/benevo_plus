@@ -91,7 +91,7 @@ export default async function Mission({
           {n.city ?? 'À proximité'} · +{n.points} pts
         </p>
         {n.recurrence !== 'NONE' && (
-          <p className="text-sm text-[#c9a227]">
+          <p className="text-sm text-or-texte">
             {labels[n.recurrence]}
             {n.recurrenceEnd ? ` jusqu’au ${formatCalendarDate(n.recurrenceEnd)}` : ''}
           </p>
@@ -117,7 +117,7 @@ export default async function Mission({
           </div>
           <div className="mt-4 space-y-3">
             {messages.length === 0 ? (
-              <p className="text-sm text-black/50">Aucun message pour le moment.</p>
+              <p className="text-sm text-black/60">Aucun message pour le moment.</p>
             ) : (
               messages.map((m) => (
                 <div key={m.id} className="rounded-xl bg-[#fbf7ef] p-3">
@@ -128,7 +128,11 @@ export default async function Mission({
             )}
           </div>
           <form action={sendMessage.bind(null, n.id)} className="mt-4 flex gap-2">
+            <label htmlFor="message" className="sr-only">
+              Votre message
+            </label>
             <input
+              id="message"
               name="content"
               maxLength={2000}
               required
