@@ -4,6 +4,7 @@ import { requireUser } from '@/lib/session';
 import { CATEGORIES, needFormErrorMessage } from '@/lib/validation';
 import { FormError } from '@/components/FormError';
 import { PointsSelect } from '@/components/PointsSelect';
+import { Field } from '@/components/Field';
 export default async function NouveauBesoin({
   searchParams,
 }: {
@@ -23,64 +24,72 @@ export default async function NouveauBesoin({
       </p>
       <FormError message={error} />
       <form action={createNeed} className="card mt-6 space-y-4">
-        <input
-          name="title"
-          required
-          placeholder="Titre du besoin"
-          className="w-full rounded-xl border p-3"
-        />
-        <textarea
-          name="description"
-          required
-          placeholder="Décrivez ce qui est nécessaire…"
-          className="min-h-32 w-full rounded-xl border p-3"
-        />
+        <Field label="Titre">
+          <input
+            name="title"
+            required
+            placeholder="Ex. : Installer la salle pour la kermesse"
+            className="w-full rounded-xl border p-3"
+          />
+        </Field>
+        <Field label="Description">
+          <textarea
+            name="description"
+            required
+            placeholder="Décrivez ce qui est nécessaire…"
+            className="min-h-32 w-full rounded-xl border p-3"
+          />
+        </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <select name="category" className="rounded-xl border p-3">
-            {CATEGORIES.map((c) => (
-              <option key={c}>{c}</option>
+          <Field label="Catégorie">
+            <select name="category" className="rounded-xl border p-3">
+              {CATEGORIES.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Ville" hint="facultatif">
+            <input name="city" className="rounded-xl border p-3" />
+          </Field>
+          <Field label="Date et heure de début" hint="facultatif">
+            <input name="startsAt" type="datetime-local" className="rounded-xl border p-3" />
+          </Field>
+          <Field label="Nombre de places">
+            <input
+              name="slots"
+              type="number"
+              min="1"
+              defaultValue="1"
+              className="rounded-xl border p-3"
+            />
+          </Field>
+          <Field label="Minimum de participants" hint="facultatif">
+            <input name="minSlots" type="number" min="1" className="rounded-xl border p-3" />
+          </Field>
+          <PointsSelect />
+          <Field label="Récurrence">
+            <select name="recurrence" className="rounded-xl border p-3">
+              <option value="NONE">Pas de récurrence</option>
+              <option value="DAILY">Chaque jour</option>
+              <option value="WEEKLY">Chaque semaine</option>
+              <option value="BIWEEKLY">Toutes les deux semaines</option>
+              <option value="MONTHLY">Chaque mois</option>
+            </select>
+          </Field>
+          <Field label="Fin de la récurrence" hint="facultatif">
+            <input name="recurrenceEnd" type="date" className="rounded-xl border p-3" />
+          </Field>
+        </div>
+        <Field label="Publier dans">
+          <select name="communityId" className="w-full rounded-xl border p-3">
+            <option value="">Besoin public</option>
+            {ms.map((m) => (
+              <option key={m.communityId} value={m.communityId}>
+                {m.community.name}
+              </option>
             ))}
           </select>
-          <input name="city" placeholder="Ville" className="rounded-xl border p-3" />
-          <input name="startsAt" type="datetime-local" className="rounded-xl border p-3" />
-          <input
-            name="slots"
-            type="number"
-            min="1"
-            defaultValue="1"
-            className="rounded-xl border p-3"
-            placeholder="Maximum"
-          />
-          <input
-            name="minSlots"
-            type="number"
-            min="1"
-            className="rounded-xl border p-3"
-            placeholder="Minimum (optionnel)"
-          />
-          <PointsSelect />
-          <select name="recurrence" className="rounded-xl border p-3">
-            <option value="NONE">Pas de récurrence</option>
-            <option value="DAILY">Chaque jour</option>
-            <option value="WEEKLY">Chaque semaine</option>
-            <option value="BIWEEKLY">Toutes les deux semaines</option>
-            <option value="MONTHLY">Chaque mois</option>
-          </select>
-          <input
-            name="recurrenceEnd"
-            type="date"
-            className="rounded-xl border p-3"
-            aria-label="Fin de la récurrence"
-          />
-        </div>
-        <select name="communityId" className="w-full rounded-xl border p-3">
-          <option value="">Besoin public</option>
-          {ms.map((m) => (
-            <option key={m.communityId} value={m.communityId}>
-              {m.community.name}
-            </option>
-          ))}
-        </select>
+        </Field>
         <button className="btn-or">Publier le besoin</button>
       </form>
     </div>

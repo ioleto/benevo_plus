@@ -12,6 +12,7 @@ import {
 } from '@/server/actions';
 import CityAutocomplete from '@/components/CityAutocomplete';
 import ConfirmSubmitButton from '@/components/ConfirmSubmitButton';
+import { Field } from '@/components/Field';
 
 export default async function CommunitySettings({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -35,30 +36,36 @@ export default async function CommunitySettings({ params }: { params: Promise<{ 
       </div>
       <form action={updateCommunity.bind(null, id)} className="card space-y-4">
         <h2 className="text-xl font-bold">Informations et règles</h2>
-        <input
-          name="name"
-          required
-          defaultValue={community.name}
-          className="w-full rounded-xl border p-3"
-        />
-        <textarea
-          name="description"
-          defaultValue={community.description ?? ''}
-          className="min-h-28 w-full rounded-xl border p-3"
-        />
+        <Field label="Nom">
+          <input
+            name="name"
+            required
+            defaultValue={community.name}
+            className="w-full rounded-xl border p-3"
+          />
+        </Field>
+        <Field label="Description" hint="facultatif">
+          <textarea
+            name="description"
+            defaultValue={community.description ?? ''}
+            className="min-h-28 w-full rounded-xl border p-3"
+          />
+        </Field>
         <CityAutocomplete
           city={community.city ?? ''}
           latitude={community.latitude}
           longitude={community.longitude}
         />
-        <select
-          name="visibility"
-          defaultValue={community.visibility}
-          className="w-full rounded-xl border p-3"
-        >
-          <option value="PUBLIC">Publique</option>
-          <option value="PRIVATE">Privée</option>
-        </select>
+        <Field label="Visibilité">
+          <select
+            name="visibility"
+            defaultValue={community.visibility}
+            className="w-full rounded-xl border p-3"
+          >
+            <option value="PUBLIC">Publique</option>
+            <option value="PRIVATE">Privée</option>
+          </select>
+        </Field>
         <label className="flex gap-2">
           <input
             type="checkbox"
@@ -89,7 +96,7 @@ export default async function CommunitySettings({ params }: { params: Promise<{ 
           >
             <span>
               {m.user.name || m.user.email || 'Membre'}{' '}
-              <small className="text-black/50">
+              <small className="text-black/60">
                 · {m.role}
                 {!m.approved && ' · demande en attente'}
               </small>
