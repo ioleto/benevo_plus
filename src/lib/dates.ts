@@ -78,6 +78,17 @@ export function parseDateTimeInput(value: string | null | undefined) {
   return fromWallClock({ year, month, day, hour, minute, second });
 }
 
+const DATE_INPUT = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Valeur d'un champ `date` (« 2026-12-31 »), stockée à minuit UTC. Null si vide ou invalide. */
+export function parseDateInput(value: string | null | undefined) {
+  const match = value ? DATE_INPUT.exec(value) : null;
+  if (!match) return null;
+  const [year, month, day] = match.slice(1).map(Number);
+  if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) return null;
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** Valeur d'un champ `datetime-local` pour un instant, en heure de Paris. */
