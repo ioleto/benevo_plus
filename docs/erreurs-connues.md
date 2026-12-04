@@ -48,6 +48,13 @@ Journal des pannes et régressions déjà rencontrées, avec leur cause et la fa
 - **Correctif :** `src/lib/dates.ts` lit la saisie et affiche les dates en heure de Paris, quel que soit le fuseau du serveur. Les besoins déjà enregistrés doivent être décalés une fois : voir [`docs/fuseau-horaire.md`](fuseau-horaire.md).
 - **Prévention :** ne jamais appeler `new Date(chaine)` ni `toLocaleString()` sans `timeZone` sur une date de mission ; passer par `parseDateTimeInput`, `toDateTimeInput` et `formatDateTime`. `tests/fuseau.test.ts` tourne avec un serveur en UTC, à New York et à Auckland.
 
+### `scripts/backup-db.sh` : « connection to server at "localhost", port 5432 failed »
+
+- **Symptôme :** la sauvegarde manuelle échoue (ou réclame `POSTGRES_PASSWORD`), et la restauration aussi.
+- **Cause :** les scripts lançaient `pg_dump` / `pg_restore` sur l'hôte vers `localhost:5432`, alors que le Compose n'expose pas le port de PostgreSQL et que l'hôte n'a pas forcément de client PostgreSQL.
+- **Correctif :** les scripts passent par `docker exec` dans `benevo-plus-db`. La restauration est atomique : elle refuse de démarrer si l'application tourne et sauvegarde d'abord l'état actuel.
+- **Prévention :** `npm run test:sauvegarde` (aussi lancé en CI) teste les scripts contre un PostgreSQL sans port exposé.
+
 ### Production : `502 Bad Gateway` et serveur lié à l’identifiant du conteneur
 
 - **Symptôme :** le reverse proxy renvoie `502 Bad Gateway` et les logs Next.js standalone affichent `Local: http://<id-du-conteneur>:3000` (par exemple `http://0882300b0329:3000`) au lieu de `0.0.0.0`.
