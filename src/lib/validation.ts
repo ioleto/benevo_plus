@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { parseDateTimeInput } from '@/lib/dates';
+import { parseDateInput, parseDateTimeInput } from '@/lib/dates';
 
 export const CATEGORIES = [
   'Liturgie',
@@ -27,7 +27,7 @@ export const needSchema = z
       .number()
       .int()
       .refine((value) => (POINT_CHOICES as readonly number[]).includes(value), {
-        message: 'Points : 5, 10, 20 ou 30',
+        message: 'points',
       })
       .default(DEFAULT_POINTS),
     city: z.string().trim().max(80).optional().or(z.literal('')),
@@ -35,22 +35,65 @@ export const needSchema = z
       .string()
       .optional()
       .refine((value) => !value || parseDateTimeInput(value) !== null, {
-        message: 'Date de début invalide',
+        message: 'debut-invalide',
       }),
     slots: z.coerce.number().int().min(1).max(50),
     minSlots: z.coerce.number().int().min(1).max(50).optional().or(z.literal('')),
     recurrence: z.enum(['NONE', 'DAILY', 'WEEKLY', 'BIWEEKLY', 'MONTHLY']).default('NONE'),
-    recurrenceEnd: z.string().optional().or(z.literal('')),
+    recurrenceEnd: z
+      .string()
+      .optional()
+      .refine((value) => !value || parseDateInput(value) !== null, {
+        message: 'fin-invalide',
+      }),
     communityId: z.string().optional().or(z.literal('')),
   })
   .refine((value) => !value.minSlots || Number(value.minSlots) <= value.slots, {
     path: ['minSlots'],
-    message: 'Le minimum ne peut pas dépasser le maximum',
+    message: 'minimum-superieur',
   })
   .refine((value) => value.recurrence === 'NONE' || Boolean(value.startsAt), {
     path: ['startsAt'],
-    message: 'Un besoin récurrent doit avoir une date de début',
-  });
+    message: 'debut-requis',
+  })
+  // La fin est un jour (inclus) et la saisie du début une heure de Paris : on compare les jours.
+  .refine(
+    (value) =>
+      !value.recurrenceEnd ||
+      !value.startsAt ||
+      value.recurrenceEnd >= value.startsAt.slice(0, 10) ||
+      parseDateInput(value.recurrenceEnd) === null,
+    { path: ['recurrenceEnd'], message: 'fin-avant-debut' },
+  );
+
+/** Messages affichés quand le formulaire d'un besoin est refusé (`?erreur=formulaire&detail=…`). */
+export const NEED_FORM_ERRORS: Record<string, string> = {
+  title: 'Le titre doit faire entre 4 et 120 caractères.',
+  description: 'La description doit faire entre 10 et 2 000 caractères.',
+  category: 'Choisissez une catégorie de la liste.',
+  points: 'Les points possibles sont 5, 10, 20 ou 30.',
+  city: 'La ville ne doit pas dépasser 80 caractères.',
+  slots: 'Le nombre de places doit être compris entre 1 et 50.',
+  minSlots: 'Le minimum doit être compris entre 1 et 50.',
+  'minimum-superieur': 'Le minimum de participants ne peut pas dépasser le nombre de places.',
+  'debut-invalide': 'La date et l’heure de début ne sont pas valides.',
+  'debut-requis': 'Un besoin récurrent doit avoir une date de début.',
+  'fin-invalide': 'La date de fin de la récurrence n’est pas une date valide.',
+  'fin-avant-debut': 'La fin de la récurrence ne peut pas précéder la date de début.',
+};
+
+/** Code de la première erreur d'un formulaire de besoin, pour l'URL de retour. */
+export function needFormErrorCode(error: z.ZodError) {
+  const issue = error.issues[0];
+  const code = issue?.code === 'custom' ? issue.message : String(issue?.path[0] ?? '');
+  return code in NEED_FORM_ERRORS ? code : 'inconnu';
+}
+
+/** Message à afficher pour `?erreur=formulaire&detail=…`, ou null s'il n'y a pas d'erreur. */
+export function needFormErrorMessage(params: { erreur?: string; detail?: string }) {
+  if (params.erreur !== 'formulaire') return null;
+  return NEED_FORM_ERRORS[params.detail ?? ''] ?? 'Le formulaire contient une erreur.';
+}
 const optionalLatitude = z
   .preprocess(
     (value) => (value === '' || value == null ? undefined : value),

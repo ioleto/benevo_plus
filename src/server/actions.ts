@@ -7,9 +7,9 @@ import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { auth, signOut } from '@/auth';
 import { requireUser } from '@/lib/session';
-import { communitySchema, needSchema, slugify } from '@/lib/validation';
+import { communitySchema, needFormErrorCode, needSchema, slugify } from '@/lib/validation';
 import { awardBadge } from '@/server/badges';
-import { parseDateTimeInput } from '@/lib/dates';
+import { parseDateInput, parseDateTimeInput } from '@/lib/dates';
 import { appLink, getNotificationSettings, notifyUser } from '@/lib/notifications';
 import {
   canCommitToNeed,
@@ -143,7 +143,8 @@ export async function withdraw(needId: string) {
 export async function createNeed(formData: FormData) {
   const user = await requireUser();
   const parsed = needSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect('/app/besoins/nouveau?erreur=formulaire');
+  if (!parsed.success)
+    redirect(`/app/besoins/nouveau?erreur=formulaire&detail=${needFormErrorCode(parsed.error)}`);
   const d = parsed.data;
   let communityId: string | null = null;
   let status: 'PUBLISHED' | 'PENDING' = 'PUBLISHED';
@@ -164,7 +165,7 @@ export async function createNeed(formData: FormData) {
       slots: d.slots,
       minSlots: d.minSlots ? Number(d.minSlots) : null,
       recurrence: d.recurrence,
-      recurrenceEnd: d.recurrenceEnd ? new Date(d.recurrenceEnd) : null,
+      recurrenceEnd: parseDateInput(d.recurrenceEnd),
       authorId: user.id,
       communityId,
       status,
@@ -447,7 +448,10 @@ export async function updateNeed(needId: string, formData: FormData) {
   const need = await prisma.need.findUnique({ where: { id: needId } });
   if (!need || !(await canEditNeed(user, need))) return;
   const parsed = needSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return;
+  if (!parsed.success)
+    redirect(
+      `/app/besoins/${needId}/modifier?erreur=formulaire&detail=${needFormErrorCode(parsed.error)}`,
+    );
   const d = parsed.data;
   const startsAt = parseDateTimeInput(d.startsAt);
   // Nouvelle date : les rappels déjà envoyés pour l'ancienne date doivent repartir.
@@ -466,7 +470,7 @@ export async function updateNeed(needId: string, formData: FormData) {
         slots: d.slots,
         minSlots: d.minSlots ? Number(d.minSlots) : null,
         recurrence: d.recurrence,
-        recurrenceEnd: d.recurrenceEnd ? new Date(d.recurrenceEnd) : null,
+        recurrenceEnd: parseDateInput(d.recurrenceEnd),
         ...(dateChanged ? { lowTurnoutAlertSentAt: null } : {}),
         ...(backToReview ? { status: 'PENDING', reviewedById: null } : {}),
       },

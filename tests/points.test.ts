@@ -40,7 +40,9 @@ describe('points d’un besoin', () => {
     const id = await makeNeed({ authorId: user.id });
     await as(user, () => updateNeed(id, needForm({ points: '30' })));
     expect((await prisma.need.findUniqueOrThrow({ where: { id } })).points).toBe(30);
-    await as(user, () => updateNeed(id, needForm({ points: '500', title: 'Autre titre' })));
+    await expect(
+      as(user, () => updateNeed(id, needForm({ points: '500', title: 'Autre titre' }))),
+    ).rejects.toThrow(`REDIRECT:/app/besoins/${id}/modifier?erreur=formulaire&detail=points`);
     expect(await prisma.need.findUniqueOrThrow({ where: { id } })).toMatchObject({
       points: 30,
       title: 'Titre modifié',

@@ -3,13 +3,21 @@ import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
 import { updateNeed } from '@/server/actions';
-import { CATEGORIES } from '@/lib/validation';
+import { CATEGORIES, needFormErrorMessage } from '@/lib/validation';
+import { FormError } from '@/components/FormError';
 import { canEditNeed, needsReviewAfterEdit } from '@/lib/access';
 import { PointsSelect } from '@/components/PointsSelect';
 import { toDateTimeInput } from '@/lib/dates';
-export default async function ModifierBesoin({ params }: { params: Promise<{ id: string }> }) {
+export default async function ModifierBesoin({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<{ erreur?: string; detail?: string }>;
+}) {
   const user = await requireUser();
   const { id } = await params;
+  const error = needFormErrorMessage((await searchParams) ?? {});
   const need = await prisma.need.findUnique({
     where: { id },
     include: { author: { select: { name: true } } },
@@ -26,6 +34,7 @@ export default async function ModifierBesoin({ params }: { params: Promise<{ id:
         {isAuthor ? '← Mes besoins' : '← Retour au besoin'}
       </Link>
       <h1 className="mt-4 text-3xl font-bold">Modifier le besoin</h1>
+      <FormError message={error} />
       {!isAuthor && (
         <p className="mt-3 rounded-xl bg-[#fbf7ef] p-3 text-sm">
           Vous modifiez le besoin de {need.author.name ?? 'un membre'} : il en sera informé par
