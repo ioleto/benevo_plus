@@ -18,7 +18,7 @@ Comment ces dates s'affichaient avant la correction (vérifié dans l'image actu
 | E-mail de rappel (heure de Paris) | « 11:00 » en hiver, « 12:00 » en été | **non** |
 | Moment d'envoi du rappel et de l'alerte « participants insuffisants » | calculé sur 11 h / 12 h | 1 à 2 h en retard |
 
-La fiche publique du besoin n'affiche pas la date de début.
+La fiche publique du besoin n'affichait pas la date de début (ajoutée par la PR #41, en heure de Paris).
 
 La correction (`src/lib/dates.ts`) interprète toujours la saisie en heure de Paris et affiche
 toutes les dates en heure de Paris, **quel que soit le fuseau du conteneur**.
@@ -26,7 +26,7 @@ toutes les dates en heure de Paris, **quel que soit le fuseau du conteneur**.
 ## Les besoins déjà en base doivent-ils être décalés ?
 
 **Oui, si le conteneur de production tourne en UTC** (le cas avec le `docker-compose.yml` du dépôt).
-Sans décalage, après le déploiement, la fiche admin et le formulaire afficheraient 11:00 ou 12:00
+Sans décalage, après le déploiement, la fiche du besoin, la fiche admin et le formulaire afficheraient 11:00 ou 12:00
 au lieu de 10:00. Et un auteur qui réenregistre son besoin sans y penser rendrait ce décalage définitif.
 
 ### 1. Vérifier le fuseau du conteneur de production
