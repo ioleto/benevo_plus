@@ -8,6 +8,7 @@ import { prisma } from '@/lib/prisma';
 import { auth, signOut } from '@/auth';
 import { requireUser } from '@/lib/session';
 import { communitySchema, needFormErrorCode, needSchema, slugify } from '@/lib/validation';
+import { communityErrorCode } from '@/lib/messages';
 import { awardBadge } from '@/server/badges';
 import { parseDateInput, parseDateTimeInput } from '@/lib/dates';
 import { appLink, getNotificationSettings, notifyUser } from '@/lib/notifications';
@@ -83,15 +84,20 @@ async function commitAtomically(userId: string, needId: string): Promise<CommitR
   });
 }
 
-export async function swipe(needId: string, direction: 'LEFT' | 'RIGHT') {
+/**
+ * « J'aide ! » (RIGHT) ou « Passer » (LEFT), depuis le fil ou la fiche du besoin.
+ * Redirige vers la page d'origine avec un message (`?ok=engage`, `?erreur=complet`…).
+ */
+export async function swipe(needId: string, direction: 'LEFT' | 'RIGHT', from: 'fil' | 'fiche') {
   const user = await requireUser();
+  const back = from === 'fiche' ? `/app/besoins/${encodeURIComponent(needId)}` : '/app';
   const need = await prisma.need.findUnique({ where: { id: needId } });
-  if (!need || !(await canCommitToNeed(user, need))) return;
+  if (!need || !(await canCommitToNeed(user, need))) redirect(`${back}?erreur=indisponible`);
 
   if (direction === 'RIGHT') {
     const result = await commitAtomically(user.id, needId);
     // Mission complète : on n'enregistre pas le « oui », le besoin reste dans le fil.
-    if (result === 'full') return;
+    if (result === 'full') redirect(`${back}?erreur=complet`);
     if (result === 'created') {
       await awardBadge(user.id, 'FIRST_YES');
       await notifyCommitment(need, user.id);
@@ -106,6 +112,7 @@ export async function swipe(needId: string, direction: 'LEFT' | 'RIGHT') {
   revalidatePath('/app/mes-engagements');
   revalidatePath('/app');
   revalidatePath(`/app/besoins/${needId}`);
+  redirect(direction === 'RIGHT' ? `${back}?ok=engage` : back);
 }
 export async function withdraw(needId: string) {
   const user = await requireUser();
@@ -150,7 +157,7 @@ export async function createNeed(formData: FormData) {
   let status: 'PUBLISHED' | 'PENDING' = 'PUBLISHED';
   if (d.communityId) {
     const member = await getApprovedMembership(user.id, d.communityId);
-    if (!member) redirect('/app/besoins/nouveau?erreur=communaute');
+    if (!member) redirect('/app/besoins/nouveau?erreur=formulaire&detail=communaute');
     communityId = d.communityId;
     status = member.role === 'MEMBER' ? 'PENDING' : 'PUBLISHED';
   }
@@ -172,7 +179,7 @@ export async function createNeed(formData: FormData) {
     },
   });
   await awardBadge(user.id, 'ASKER');
-  redirect(`/app/mes-besoins?cree=${status === 'PENDING' ? 'attente' : 'publie'}`);
+  redirect(`/app/mes-besoins?ok=${status === 'PENDING' ? 'attente' : 'publie'}`);
 }
 export async function reviewNeed(needId: string, approve: boolean) {
   const user = await requireUser();
@@ -244,7 +251,7 @@ export async function closeNeed(needId: string) {
 export async function createCommunity(formData: FormData) {
   const user = await requireUser();
   const parsed = communitySchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect('/app/communautes?erreur=formulaire');
+  if (!parsed.success) redirect(`/app/communautes?erreur=${communityErrorCode(parsed.error)}`);
   const base = slugify(parsed.data.name) || 'communaute';
   const slug = `${base}-${Math.random().toString(36).slice(2, 6)}`;
   const community = await prisma.community.create({
@@ -262,14 +269,15 @@ export async function createCommunity(formData: FormData) {
     },
   });
   await awardBadge(user.id, 'BUILDER');
-  revalidatePath(`/app/communautes/${community.id}`);
+  revalidatePath('/app/communautes');
+  redirect(`/app/communautes/${community.id}?ok=communaute-creee`);
 }
 export async function joinCommunity(formData: FormData) {
   const user = await requireUser();
   const code = String(formData.get('code') ?? '').trim();
   const community = await prisma.community.findUnique({ where: { inviteCode: code } });
   if (!community) redirect('/app/communautes?erreur=code');
-  await prisma.membership.upsert({
+  const membership = await prisma.membership.upsert({
     where: { userId_communityId: { userId: user.id, communityId: community.id } },
     update: {},
     create: {
@@ -278,7 +286,10 @@ export async function joinCommunity(formData: FormData) {
       approved: !community.memberApprovalRequired,
     },
   });
-  redirect(`/app/communautes/${community.id}`);
+  revalidatePath('/app/communautes');
+  redirect(
+    `/app/communautes/${community.id}?ok=${membership.approved ? 'bienvenue' : 'demande-envoyee'}`,
+  );
 }
 /** Adhésion directe à une communauté publique qui n'exige pas de code d'accès. */
 export async function joinPublicCommunity(communityId: string) {
@@ -286,13 +297,15 @@ export async function joinPublicCommunity(communityId: string) {
   const community = await prisma.community.findUnique({ where: { id: communityId } });
   if (!community || community.visibility !== 'PUBLIC' || community.accessCodeRequired)
     redirect('/app/communautes?erreur=adhesion');
-  await prisma.membership.upsert({
+  const membership = await prisma.membership.upsert({
     where: { userId_communityId: { userId: user.id, communityId } },
     update: {},
     create: { userId: user.id, communityId, approved: !community.memberApprovalRequired },
   });
   revalidatePath('/app/communautes');
-  redirect(`/app/communautes/${communityId}`);
+  redirect(
+    `/app/communautes/${communityId}?ok=${membership.approved ? 'bienvenue' : 'demande-envoyee'}`,
+  );
 }
 export async function setMemberRole(membershipId: string, role: 'MEMBER' | 'MANAGER') {
   const user = await requireUser();
@@ -370,7 +383,10 @@ export async function updateCommunity(communityId: string, formData: FormData) {
       memberApprovalRequired: z.coerce.boolean().default(false),
     })
     .safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return;
+  if (!parsed.success)
+    redirect(
+      `/app/communautes/${communityId}/parametres?erreur=${communityErrorCode(parsed.error)}`,
+    );
   await prisma.community.update({
     where: { id: communityId },
     data: {
@@ -386,6 +402,7 @@ export async function updateCommunity(communityId: string, formData: FormData) {
   });
   revalidatePath(`/app/communautes/${communityId}`);
   revalidatePath(`/app/communautes/${communityId}/parametres`);
+  redirect(`/app/communautes/${communityId}/parametres?ok=parametres`);
 }
 export async function regenerateCommunityCode(communityId: string) {
   await requireCommunityManager(communityId);
@@ -487,6 +504,7 @@ export async function updateNeed(needId: string, formData: FormData) {
     revalidatePath('/app');
     revalidatePath(`/app/communautes/${need.communityId}`);
   }
+  redirect(`/app/besoins/${needId}?ok=${backToReview ? 'modifie-attente' : 'modifie'}`);
 }
 
 /** Prévient l'auteur qu'un responsable ou un administrateur a modifié son besoin. */

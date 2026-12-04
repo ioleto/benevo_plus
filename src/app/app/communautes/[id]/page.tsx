@@ -3,9 +3,18 @@ import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
 import { joinPublicCommunity, leaveCommunity, reviewNeed } from '@/server/actions';
+import { noticeFrom } from '@/lib/messages';
+import { Notice } from '@/components/Notice';
 
-export default async function CommunityPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CommunityPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<{ erreur?: string; ok?: string }>;
+}) {
   const { id } = await params;
+  const notice = noticeFrom(await searchParams);
   const user = await requireUser();
   const community = await prisma.community.findUnique({
     where: { id },
@@ -50,6 +59,7 @@ export default async function CommunityPage({ params }: { params: Promise<{ id: 
         <div>
           <p className="text-sm uppercase tracking-[.2em] text-[#c9a227]">Communauté</p>
           <h1 className="text-3xl font-bold">{community.name}</h1>
+          <Notice notice={notice} />
         </div>
         {isManager && (
           <Link className="btn" href={`/app/communautes/${id}/parametres`}>

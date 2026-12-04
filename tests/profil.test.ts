@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import Profil from '@/app/app/profil/page';
 import { swipe, updateProfile } from '@/server/actions';
 import { POST as cron } from '@/app/api/cron/reminders/route';
-import { as, sentEmails, type TestUser } from './context';
+import { act, as, sentEmails, type TestUser } from './context';
 import { makeNeed, makeUser } from './fixtures';
 
 type Props = {
@@ -139,7 +139,7 @@ describe('profil : la case notifications coupe les e-mails', () => {
       startsAt: new Date(Date.now() + 2 * 3600 * 1000),
     });
 
-    await as(volunteer, () => swipe(needId, 'RIGHT'));
+    await act(volunteer, () => swipe(needId, 'RIGHT', 'fil'));
     process.env.CRON_SECRET = 's';
     await cron(
       new Request('http://localhost/api/cron/reminders', {
@@ -181,7 +181,7 @@ describe('profil : la case notifications coupe les e-mails', () => {
       updateProfile(await submittedProfileForm(volunteer, { emailNotifications: true })),
     );
     const needId = await makeNeed({ authorId: author.id });
-    await as(volunteer, () => swipe(needId, 'RIGHT'));
+    await act(volunteer, () => swipe(needId, 'RIGHT', 'fil'));
     expect(sentEmails.filter((e) => e.to === volunteer.email).length).toBe(1);
   });
 });

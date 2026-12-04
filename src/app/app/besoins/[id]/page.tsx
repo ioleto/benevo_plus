@@ -5,6 +5,8 @@ import { requireUser } from '@/lib/session';
 import { formatCalendarDate, formatDateTime } from '@/lib/dates';
 import { canCommitToNeed, canDiscussNeed, canEditNeed, canViewNeed } from '@/lib/access';
 import { sendMessage, swipe } from '@/server/actions';
+import { noticeFrom } from '@/lib/messages';
+import { Notice } from '@/components/Notice';
 const labels: Record<string, string> = {
   NONE: '',
   DAILY: 'Chaque jour',
@@ -18,8 +20,15 @@ const statusLabels: Record<string, string> = {
   DONE: 'Mission terminée',
   CANCELLED: 'Mission annulée',
 };
-export default async function Mission({ params }: { params: Promise<{ id: string }> }) {
+export default async function Mission({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<{ erreur?: string; ok?: string }>;
+}) {
   const { id } = await params;
+  const notice = noticeFrom(await searchParams);
   const user = await requireUser();
   const access = await prisma.need.findUnique({
     where: { id },
@@ -55,6 +64,7 @@ export default async function Mission({ params }: { params: Promise<{ id: string
       <Link href="/app" className="text-sm underline">
         ← Retour
       </Link>
+      <Notice notice={notice} />
       <article className="card">
         <div className="flex justify-between">
           <span className="rounded-full bg-[#fbf7ef] px-3 py-1 text-xs">{n.category}</span>
@@ -89,7 +99,7 @@ export default async function Mission({ params }: { params: Promise<{ id: string
           </Link>
         )}
         {!full && canCommit && (
-          <form action={swipe.bind(null, n.id, 'RIGHT')} className="mt-5">
+          <form action={swipe.bind(null, n.id, 'RIGHT', 'fiche')} className="mt-5">
             <button className="btn-or">J’aide !</button>
           </form>
         )}
