@@ -12,7 +12,8 @@
     "db:studio": "prisma studio",
     "format": "prettier --write src tests",
     "format:check": "prettier --check src tests",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:sauvegarde": "sh tests/scripts/sauvegarde.sh"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.7.4",
