@@ -36,14 +36,9 @@ NETWORK_NAME=swag_default
 
 - PostgreSQL utilise le volume nommé `db-data`, monté sur `/var/lib/postgresql/data`. Ne pas le supprimer lors d’une mise à jour.
 - Le service `app` attend le healthcheck de PostgreSQL.
-- Au démarrage, `docker-entrypoint.sh` lance `prisma db push --skip-generate`, puis `server.js`. La première synchronisation du schéma est donc automatique ; surveiller les logs de `benevo-plus`.
-- Pour une synchronisation manuelle exceptionnelle, exécuter depuis le conteneur applicatif :
-
-```bash
-docker exec benevo-plus node node_modules/prisma/build/index.js db push --skip-generate
-```
-
-Le dépôt ne contient pas de dossier `prisma/migrations` : le déploiement actuel utilise `db push`, pas des migrations versionnées.
+- Au démarrage, `docker-entrypoint.sh` applique les migrations versionnées de `prisma/migrations` (`prisma migrate deploy`), puis lance `server.js`. Une base créée autrefois par `db push` est d’abord marquée comme à jour de la migration initiale (`scripts/baseline-migrations.js`). Surveiller les logs de `benevo-plus`.
+- Faire une sauvegarde (`scripts/backup-db.sh`) avant toute mise à jour qui contient une nouvelle migration.
+- Ne plus utiliser `prisma db push` sur la base de production : il contourne l’historique des migrations.
 
 ## Vérifier et exploiter la stack
 

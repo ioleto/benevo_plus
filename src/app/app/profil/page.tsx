@@ -23,6 +23,9 @@ export default async function Profil() {
         </label>
         <button className="btn-primary">Enregistrer</button>
       </form>
+      <a href="/api/rgpd/export" className="btn" download>
+        Télécharger mes données (JSON)
+      </a>
       <form action={deleteAccount}>
         <button className="btn">Supprimer mon compte</button>
       </form>

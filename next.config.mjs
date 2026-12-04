@@ -13,6 +13,10 @@ const nextConfig = {
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
+  // Ancienne adresse de l'administration, conservée pour les favoris.
+  async redirects() {
+    return [{ source: '/admin', destination: '/app/admin', permanent: true }];
+  },
 };
 
 export default nextConfig;

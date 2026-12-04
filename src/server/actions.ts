@@ -15,6 +15,7 @@ import {
   canDiscussNeed,
   getApprovedMembership,
   isCommunityManager,
+  needsReviewAfterEdit,
 } from '@/lib/access';
 
 function settingBoolean(value: unknown, fallback: boolean) {
@@ -427,6 +428,7 @@ export async function updateNeed(needId: string, formData: FormData) {
   const startsAt = d.startsAt ? new Date(d.startsAt) : null;
   // Nouvelle date : les rappels déjà envoyés pour l'ancienne date doivent repartir.
   const dateChanged = (startsAt?.getTime() ?? null) !== (need.startsAt?.getTime() ?? null);
+  const backToReview = await needsReviewAfterEdit(user.id, need);
   await prisma.$transaction([
     prisma.need.update({
       where: { id: needId },
@@ -441,6 +443,7 @@ export async function updateNeed(needId: string, formData: FormData) {
         recurrence: d.recurrence,
         recurrenceEnd: d.recurrenceEnd ? new Date(d.recurrenceEnd) : null,
         ...(dateChanged ? { lowTurnoutAlertSentAt: null } : {}),
+        ...(backToReview ? { status: 'PENDING', reviewedById: null } : {}),
       },
     }),
     ...(dateChanged
@@ -449,4 +452,8 @@ export async function updateNeed(needId: string, formData: FormData) {
   ]);
   revalidatePath(`/app/besoins/${needId}`);
   revalidatePath('/app/mes-besoins');
+  if (backToReview) {
+    revalidatePath('/app');
+    revalidatePath(`/app/communautes/${need.communityId}`);
+  }
 }
