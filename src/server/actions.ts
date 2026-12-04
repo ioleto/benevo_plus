@@ -112,7 +112,18 @@ export async function swipe(needId: string, direction: 'LEFT' | 'RIGHT', from: '
   revalidatePath('/app/mes-engagements');
   revalidatePath('/app');
   revalidatePath(`/app/besoins/${needId}`);
-  redirect(direction === 'RIGHT' ? `${back}?ok=engage` : back);
+  if (direction === 'RIGHT') redirect(`${back}?ok=engage`);
+  // « Passer » : le fil propose aussitôt d'annuler (?passe=<id>).
+  redirect(from === 'fil' ? `/app?passe=${encodeURIComponent(needId)}` : back);
+}
+/** Remet dans le fil une mission passée (bouton « Annuler » du fil ou liste « Missions passées »). */
+export async function unskip(needId: string, from: 'fil' | 'liste') {
+  const user = await requireUser();
+  // Seul un « Passer » s'annule ici : un engagement se retire depuis « Mes engagements ».
+  await prisma.swipe.deleteMany({ where: { userId: user.id, needId, direction: 'LEFT' } });
+  revalidatePath('/app');
+  revalidatePath('/app/missions-passees');
+  redirect(`${from === 'liste' ? '/app/missions-passees' : '/app'}?ok=remise`);
 }
 export async function withdraw(needId: string) {
   const user = await requireUser();

@@ -21,7 +21,7 @@ const under = (path: string, prefix: string) => path === prefix || path.startsWi
 /** Onglet à mettre en évidence pour une adresse donnée (aucun pour une fiche de mission). */
 export function activeTab(pathname: string): TabId | null {
   const path = pathname.replace(/\/+$/, '') || '/';
-  if (path === '/app') return 'fil';
+  if (path === '/app' || under(path, '/app/missions-passees')) return 'fil';
   if (under(path, '/app/mes-engagements')) return 'engagements';
   if (path === '/app/besoins/nouveau') return 'publier';
   if (under(path, '/app/discussions')) return 'discussions';
