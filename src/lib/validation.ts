@@ -40,6 +40,10 @@ export const needSchema = z
   .refine((value) => !value.minSlots || Number(value.minSlots) <= value.slots, {
     path: ['minSlots'],
     message: 'Le minimum ne peut pas dépasser le maximum',
+  })
+  .refine((value) => value.recurrence === 'NONE' || Boolean(value.startsAt), {
+    path: ['startsAt'],
+    message: 'Un besoin récurrent doit avoir une date de début',
   });
 const optionalLatitude = z
   .preprocess(
