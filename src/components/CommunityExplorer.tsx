@@ -15,6 +15,7 @@ type Community = {
   longitude: number | null;
   _count: { members: number };
   isMember?: boolean;
+  isPending?: boolean;
 };
 
 export default function CommunityExplorer({

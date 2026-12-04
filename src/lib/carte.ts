@@ -25,7 +25,10 @@ export type MapCommunity = {
   latitude: number | null;
   longitude: number | null;
   _count: { members: number };
+  /** Membre validé de la communauté. */
   isMember?: boolean;
+  /** Demande d'adhésion en attente de validation. */
+  isPending?: boolean;
 };
 
 const escapeHtml = (value: string) =>
@@ -36,7 +39,8 @@ const escapeHtml = (value: string) =>
 
 export function communityPopup(c: MapCommunity) {
   const members = c._count.members;
-  return `<strong>${escapeHtml(c.name)}</strong><br>${c.isMember ? '⭐ Membre · ' : ''}${members} membre${members > 1 ? 's' : ''}<br><a href="/app/communautes/${encodeURIComponent(c.id)}">Découvrir</a>`;
+  const status = c.isMember ? '⭐ Membre · ' : c.isPending ? '⏳ Demande en attente · ' : '';
+  return `<strong>${escapeHtml(c.name)}</strong><br>${status}${members} membre${members > 1 ? 's' : ''}<br><a href="/app/communautes/${encodeURIComponent(c.id)}">Découvrir</a>`;
 }
 
 /** Ajoute un marqueur par communauté située. */
