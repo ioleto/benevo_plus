@@ -96,6 +96,10 @@ describe('barre d’onglets mobile', () => {
     expect(css).toMatch(/body\s*\{[^}]*padding-bottom:\s*var\(--tabbar\)/);
     expect(read('components/TabBar.tsx')).toMatch(/data-tabbar/);
   });
+
+  it('la notification flottante s’affiche au-dessus de la barre', () => {
+    expect(read('components/Toast.tsx')).toMatch(/fixed[^"]*bottom-\[calc\(var\(--tabbar\)\+/);
+  });
 });
 
 describe('Profil : accès aux pages hors onglets', () => {
@@ -157,6 +161,9 @@ describe('zones tactiles d’au moins 44 px', () => {
       /className="cible-icone[^"]*"\s*aria-label="Modifier/,
     );
     expect(read('components/NeedParticipants.tsx').match(/className="cible/g)).toHaveLength(2);
+    // Titres cliquables des cartes du fil et de « Mes besoins »
+    for (const page of ['app/app/page.tsx', 'app/app/mes-besoins/page.tsx'])
+      expect(read(page)).toMatch(/href=\{`\/app\/besoins\/\$\{n\.id\}`\} className="cible/);
     const profil = read('app/app/profil/page.tsx');
     expect(profil.match(/<label className="flex min-h-11/g)).toHaveLength(2);
   });
