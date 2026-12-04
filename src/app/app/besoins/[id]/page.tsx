@@ -62,7 +62,7 @@ export default async function Mission({
   const past = n.startsAt !== null && n.startsAt <= new Date();
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <Link href="/app" className="text-sm underline">
+      <Link href="/app" className="cible text-sm underline">
         ← Retour
       </Link>
       <Notice notice={notice} />
@@ -111,7 +111,7 @@ export default async function Mission({
         <section id="discussion" className="card scroll-mt-24">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-xl font-bold">Discussion</h2>
-            <Link href="#discussion" className="text-sm underline">
+            <Link href="#discussion" className="cible text-sm underline">
               Accéder à la discussion
             </Link>
           </div>

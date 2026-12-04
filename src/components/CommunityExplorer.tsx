@@ -40,7 +40,7 @@ export default function CommunityExplorer({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Nom ou description"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal"
+            className="mt-1 w-full rounded-lg border border-slate-300 p-3 font-normal"
           />
         </label>
         <label className="text-sm font-semibold">
@@ -49,7 +49,7 @@ export default function CommunityExplorer({
             value={city}
             onChange={(e) => setCity(e.target.value)}
             placeholder="Paris, Lyon…"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal"
+            className="mt-1 w-full rounded-lg border border-slate-300 p-3 font-normal"
           />
         </label>
       </div>

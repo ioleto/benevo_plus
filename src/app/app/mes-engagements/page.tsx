@@ -26,7 +26,7 @@ export default async function MesEngagements() {
     <article className="card flex justify-between gap-3" key={c.id}>
       <div className="min-w-0">
         <h3 className="font-bold">
-          <Link href={`/app/besoins/${c.needId}`} className="hover:underline">
+          <Link href={`/app/besoins/${c.needId}`} className="cible hover:underline">
             {c.need.title}
           </Link>
         </h3>

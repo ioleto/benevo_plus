@@ -15,7 +15,7 @@ export default async function AdminNeedsPage() {
   });
   return (
     <div className="space-y-6">
-      <Link href="/app/admin" className="text-sm underline">
+      <Link href="/app/admin" className="cible text-sm underline">
         ← Centre d’administration
       </Link>
       <div>

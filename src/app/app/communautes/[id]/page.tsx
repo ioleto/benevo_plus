@@ -96,13 +96,13 @@ export default async function CommunityPage({
               Votre demande d’adhésion est en attente de validation.
             </p>
             <form action={leaveCommunity.bind(null, id)}>
-              <button className="text-sm underline">Annuler la demande</button>
+              <button className="cible text-sm underline">Annuler la demande</button>
             </form>
           </div>
         )}
         {membership?.approved && membership.role !== 'OWNER' && (
           <form action={leaveCommunity.bind(null, id)} className="mt-4">
-            <button className="text-sm text-black/60 underline">Quitter la communauté</button>
+            <button className="cible text-sm text-black/60 underline">Quitter la communauté</button>
           </form>
         )}
       </div>
@@ -112,7 +112,7 @@ export default async function CommunityPage({
           <h2 className="text-xl font-bold">Besoins à valider ({pendingNeeds.length})</h2>
           {pendingNeeds.map((need) => (
             <div key={need.id} className="rounded-xl bg-[#fbf7ef] p-3">
-              <Link href={`/app/besoins/${need.id}`} className="font-bold underline">
+              <Link href={`/app/besoins/${need.id}`} className="cible font-bold underline">
                 {need.title}
               </Link>
               <p className="text-sm text-black/60">

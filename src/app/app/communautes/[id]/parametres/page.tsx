@@ -38,7 +38,7 @@ export default async function CommunitySettings({
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <Link className="text-sm underline" href={`/app/communautes/${id}`}>
+        <Link className="cible text-sm underline" href={`/app/communautes/${id}`}>
           ← Retour à la communauté
         </Link>
         <h1 className="mt-2 text-3xl font-bold">Paramètres de {community.name}</h1>

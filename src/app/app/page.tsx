@@ -70,7 +70,7 @@ export default async function AppHome({
                   </span>
                 </div>
                 <h2 className="mt-5 text-xl font-bold">
-                  <Link href={`/app/besoins/${n.id}`} className="hover:underline">
+                  <Link href={`/app/besoins/${n.id}`} className="cible hover:underline">
                     {n.title}
                   </Link>
                 </h2>
