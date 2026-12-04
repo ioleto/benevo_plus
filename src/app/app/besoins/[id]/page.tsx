@@ -66,7 +66,7 @@ export default async function Mission({ params }: { params: Promise<{ id: string
         <p className="mt-3 whitespace-pre-wrap">{n.description}</p>
         <p className="mt-4 text-sm text-black/60">
           {n.commitments.length}/{n.slots} inscrits{n.minSlots ? `, minimum ${n.minSlots}` : ''} ·{' '}
-          {n.city ?? 'À proximité'}
+          {n.city ?? 'À proximité'} · +{n.points} pts
         </p>
         {n.recurrence !== 'NONE' && (
           <p className="text-sm text-[#c9a227]">
