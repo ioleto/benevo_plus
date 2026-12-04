@@ -7,7 +7,7 @@ export default async function Bienvenue() {
   return (
     <div className="mx-auto max-w-xl">
       <div className="card">
-        <p className="text-sm uppercase tracking-[.2em] text-[#c9a227]">Avant de commencer</p>
+        <p className="text-sm uppercase tracking-[.2em] text-or-texte">Avant de commencer</p>
         <h1 className="mt-2 text-3xl font-bold">Bienvenue dans Bénévo+</h1>
         <p className="mt-3 text-black/70">Une plateforme locale pour s’entraider avec confiance.</p>
         <form action={acceptTerms} className="mt-6 space-y-4">

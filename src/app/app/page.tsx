@@ -29,7 +29,7 @@ export default async function AppHome() {
     <div className="space-y-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-bold uppercase tracking-[.18em] text-[#c9a227]">
+          <p className="text-sm font-bold uppercase tracking-[.18em] text-or-texte">
             Le fil du coup de main
           </p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">

@@ -42,7 +42,7 @@ export default async function AdminPage() {
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-sm font-semibold uppercase tracking-[.18em] text-[#c9a227]">
+        <p className="text-sm font-semibold uppercase tracking-[.18em] text-or-texte">
           Administration
         </p>
         <h1 className="mt-2 text-3xl font-bold">Centre d’administration</h1>
@@ -59,7 +59,7 @@ export default async function AdminPage() {
           >
             <h2 className="font-bold">{section.title}</h2>
             <p className="mt-2 text-sm text-black/60">{section.description}</p>
-            <span className="mt-4 inline-block text-sm font-semibold text-[#c9a227]">Ouvrir →</span>
+            <span className="mt-4 inline-block text-sm font-semibold text-or-texte">Ouvrir →</span>
           </Link>
         ))}
       </div>
