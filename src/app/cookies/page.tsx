@@ -4,7 +4,7 @@ export const metadata: Metadata = { title: 'Cookies' };
 
 export default function Cookies() {
   return (
-    <article className="space-y-4">
+    <main className="space-y-4">
       <h1 className="text-3xl font-bold">Politique cookies</h1>
       <p>
         Bénévo+ n’utilise <strong>aucun cookie publicitaire ni de mesure d’audience</strong>.
@@ -25,6 +25,6 @@ export default function Cookies() {
         </li>
       </ul>
       <p>Vous pouvez les supprimer depuis votre navigateur, mais vous serez alors déconnecté.</p>
-    </article>
+    </main>
   );
 }

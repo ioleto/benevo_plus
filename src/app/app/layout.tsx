@@ -1,3 +1,5 @@
+import type { Metadata } from 'next';
+import { pageTitle } from '@/lib/titles';
 import Link from 'next/link';
 import { auth } from '@/auth';
 import UserMenu from '@/components/UserMenu';
@@ -8,6 +10,9 @@ const navigation = [
   { href: '/app/classement', label: 'Classement' },
   { href: '/app/discussions', label: 'Discussions' },
 ];
+// Titre du fil (/app) ; chaque autre page de /app définit le sien.
+export const metadata: Metadata = { title: pageTitle('Fil') };
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
   const isAdmin = session?.user?.role === 'ADMIN';
