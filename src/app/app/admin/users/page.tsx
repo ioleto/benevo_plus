@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { requireAdmin } from '@/lib/admin';
 import { setUserSuspended } from '@/app/app/admin/actions';
 import { prisma } from '@/lib/prisma';
+import { formatDate } from '@/lib/dates';
 export const dynamic = 'force-dynamic';
 export default async function AdminUsersPage() {
   const admin = await requireAdmin();
@@ -41,7 +42,7 @@ export default async function AdminUsersPage() {
                   <div className="font-semibold">{user.name || 'Sans nom'}</div>
                   <div className="text-black/60">{user.email || 'E-mail absent'}</div>
                 </td>
-                <td className="p-4">{user.createdAt.toLocaleDateString('fr-FR')}</td>
+                <td className="p-4">{formatDate(user.createdAt)}</td>
                 <td className="p-4">
                   {user.memberships.map((m) => m.community.name).join(', ') || '—'}
                 </td>

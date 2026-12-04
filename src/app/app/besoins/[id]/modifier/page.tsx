@@ -6,6 +6,7 @@ import { updateNeed } from '@/server/actions';
 import { CATEGORIES } from '@/lib/validation';
 import { needsReviewAfterEdit } from '@/lib/access';
 import { PointsSelect } from '@/components/PointsSelect';
+import { toDateTimeInput } from '@/lib/dates';
 export default async function ModifierBesoin({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const { id } = await params;
@@ -53,13 +54,7 @@ export default async function ModifierBesoin({ params }: { params: Promise<{ id:
           <input
             name="startsAt"
             type="datetime-local"
-            defaultValue={
-              need.startsAt
-                ? new Date(need.startsAt.getTime() - need.startsAt.getTimezoneOffset() * 60000)
-                    .toISOString()
-                    .slice(0, 16)
-                : ''
-            }
+            defaultValue={toDateTimeInput(need.startsAt)}
             className="rounded-xl border p-3"
           />
           <input

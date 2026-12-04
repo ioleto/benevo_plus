@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin';
 import { prisma } from '@/lib/prisma';
+import { formatCalendarDate, formatDate, formatDateTime } from '@/lib/dates';
 export const dynamic = 'force-dynamic';
 export default async function AdminNeedDetail({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
@@ -39,7 +40,7 @@ export default async function AdminNeedDetail({ params }: { params: Promise<{ id
           </div>
           <div>
             <dt className="text-black/50">Début</dt>
-            <dd>{need.startsAt?.toLocaleString('fr-FR') || 'Non précisé'}</dd>
+            <dd>{(need.startsAt && formatDateTime(need.startsAt)) || 'Non précisé'}</dd>
           </div>
           <div>
             <dt className="text-black/50">Participants</dt>
@@ -51,14 +52,12 @@ export default async function AdminNeedDetail({ params }: { params: Promise<{ id
             <dt className="text-black/50">Récurrence</dt>
             <dd>
               {need.recurrence}
-              {need.recurrenceEnd
-                ? ` jusqu’au ${need.recurrenceEnd.toLocaleDateString('fr-FR')}`
-                : ''}
+              {need.recurrenceEnd ? ` jusqu’au ${formatCalendarDate(need.recurrenceEnd)}` : ''}
             </dd>
           </div>
           <div>
             <dt className="text-black/50">Créé le</dt>
-            <dd>{need.createdAt.toLocaleString('fr-FR')}</dd>
+            <dd>{formatDateTime(need.createdAt)}</dd>
           </div>
         </dl>
         <Link className="btn-or mt-5 inline-block" href={`/app/besoins/${need.id}#discussion`}>
@@ -71,7 +70,7 @@ export default async function AdminNeedDetail({ params }: { params: Promise<{ id
           {need.commitments.length ? (
             need.commitments.map((c) => (
               <p key={c.id}>
-                {c.user.name || c.user.email} · inscrit le {c.createdAt.toLocaleDateString('fr-FR')}
+                {c.user.name || c.user.email} · inscrit le {formatDate(c.createdAt)}
               </p>
             ))
           ) : (
@@ -87,7 +86,7 @@ export default async function AdminNeedDetail({ params }: { params: Promise<{ id
               <div key={m.id} className="rounded-xl bg-[#fbf7ef] p-3">
                 <b>{m.author.name || m.author.email}</b>
                 <p className="text-sm">{m.content}</p>
-                <time className="text-xs text-black/50">{m.createdAt.toLocaleString('fr-FR')}</time>
+                <time className="text-xs text-black/50">{formatDateTime(m.createdAt)}</time>
               </div>
             ))
           ) : (
