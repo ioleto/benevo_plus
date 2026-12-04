@@ -30,7 +30,8 @@ export default async function CommunitiesPage({
     city: true,
     latitude: true,
     longitude: true,
-    _count: { select: { members: true } },
+    // Seuls les membres validés comptent : une demande en attente n'est pas un membre.
+    _count: { select: { members: { where: { approved: true } } } },
   } as const;
   // The explorer list stays public-only and hides communities already joined/created.
   const communities = await prisma.community.findMany({
@@ -44,10 +45,14 @@ export default async function CommunitiesPage({
     orderBy: { createdAt: 'desc' },
     select: communitySelect,
   });
-  const memberIds = new Set(excludedIds);
+  const idsWhere = (approved: boolean) =>
+    new Set(memberships.filter((m) => m.approved === approved).map((m) => m.communityId));
+  const memberIds = idsWhere(true);
+  const pendingIds = idsWhere(false);
   const mapItems = mapCommunities.map((community) => ({
     ...community,
     isMember: memberIds.has(community.id),
+    isPending: pendingIds.has(community.id),
   }));
   return (
     <div className="space-y-8">
