@@ -2,9 +2,13 @@ import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
 import { haloFor, nextHalo, BADGES } from '@/lib/gamification';
 import { updateProfile, deleteAccount } from '@/server/actions';
+import Link from 'next/link';
+import { PROFILE_LINKS } from '@/lib/navigation';
 
 // Le formulaire doit envoyer TOUS les champs lus par updateProfile : une case décochée
 // est absente du formulaire et vaut « non ». Voir tests/profil.test.ts.
+const ADMIN_LINK = { href: '/app/admin', label: 'Administration', hint: 'Modération et réglages' };
+
 export default async function Profil() {
   const u = await requireUser();
   const db = await prisma.user.findUniqueOrThrow({
@@ -31,6 +35,28 @@ export default async function Profil() {
           </p>
         </div>
       </div>
+      {/* Sur mobile, la barre d'onglets n'a que 5 places : ces pages s'atteignent d'ici. */}
+      <nav aria-labelledby="raccourcis" className="card p-2">
+        <h2 id="raccourcis" className="sr-only">
+          Raccourcis
+        </h2>
+        <ul className="divide-y divide-slate-100">
+          {[...PROFILE_LINKS, ...(u.role === 'ADMIN' ? [ADMIN_LINK] : [])].map((link) => (
+            <li key={link.href}>
+              <Link
+                href={link.href}
+                className="flex min-h-11 items-center justify-between gap-3 rounded-2xl px-3 py-2 hover:bg-[#fbf7ef]"
+              >
+                <span>
+                  <span className="block font-semibold">{link.label}</span>
+                  <span className="block text-sm text-black/60">{link.hint}</span>
+                </span>
+                <span aria-hidden="true">›</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
       <form action={updateProfile} className="card space-y-3">
         <h2 className="text-xl font-bold">Mes informations</h2>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -67,11 +93,11 @@ export default async function Profil() {
           maxLength={80}
           className="w-full rounded-xl border p-3"
         />
-        <label className="flex gap-2">
+        <label className="flex min-h-11 items-center gap-3">
           <input type="checkbox" name="leaderboard" defaultChecked={db.showOnLeaderboard} />
           Apparaître au classement
         </label>
-        <label className="flex gap-2">
+        <label className="flex min-h-11 items-center gap-3">
           <input
             type="checkbox"
             name="emailNotifications"
