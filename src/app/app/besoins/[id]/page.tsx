@@ -59,6 +59,7 @@ export default async function Mission({
   const alreadyCommitted = n.commitments.some((c) => c.userId === user.id);
   const canCommit = !alreadyCommitted && (await canCommitToNeed(user, access));
   const full = n.commitments.length >= n.slots;
+  const past = n.startsAt !== null && n.startsAt <= new Date();
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <Link href="/app" className="text-sm underline">
@@ -70,6 +71,8 @@ export default async function Mission({
           <span className="rounded-full bg-[#fbf7ef] px-3 py-1 text-xs">{n.category}</span>
           {n.status !== 'PUBLISHED' ? (
             <b className="text-black/60">{statusLabels[n.status] ?? n.status}</b>
+          ) : past ? (
+            <b className="text-black/60">Date dépassée</b>
           ) : (
             full && <b className="text-red-700">Mission complète</b>
           )}

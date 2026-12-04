@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendEmail } from '@/lib/email';
 import { generateNextOccurrences } from '@/lib/recurrence';
+import { closePastNeeds } from '@/lib/feed';
 import { formatDateTime } from '@/lib/dates';
 import { appLink, getNotificationSettings, shouldEmail } from '@/lib/notifications';
 
@@ -35,6 +36,13 @@ export async function POST(request: Request) {
     occurrences = await generateNextOccurrences(now);
   } catch (error) {
     console.error('[cron] Échec de la création des occurrences', error);
+  }
+  // Après la récurrence : une date clôturée a déjà sa suivante.
+  let closed = 0;
+  try {
+    closed = await closePastNeeds(now);
+  } catch (error) {
+    console.error('[cron] Échec de la clôture des missions passées', error);
   }
   const settings = await getNotificationSettings();
   const upcoming = await prisma.need.findMany({
@@ -105,5 +113,12 @@ export async function POST(request: Request) {
     }
   }
 
-  return NextResponse.json({ needs: upcoming.length, occurrences, reminders, alerts, failures });
+  return NextResponse.json({
+    needs: upcoming.length,
+    occurrences,
+    closed,
+    reminders,
+    alerts,
+    failures,
+  });
 }
