@@ -5,6 +5,7 @@ import { createCommunity, joinCommunity } from '@/server/actions';
 import CommunityExplorer from '@/components/CommunityExplorer';
 import CityAutocomplete from '@/components/CityAutocomplete';
 import { Field } from '@/components/Field';
+import { MEMBER_ROLE_LABELS } from '@/lib/roles';
 import { noticeFrom } from '@/lib/messages';
 import { Notice } from '@/components/Notice';
 
@@ -71,7 +72,7 @@ export default async function CommunitiesPage({
               <Link href={`/app/communautes/${m.community.id}`} className="card block" key={m.id}>
                 <h3 className="text-xl font-bold">{m.community.name}</h3>
                 <p className="text-sm text-black/60">
-                  {m.approved ? m.role : 'Adhésion en attente'} ·{' '}
+                  {m.approved ? MEMBER_ROLE_LABELS[m.role] : 'Adhésion en attente'} ·{' '}
                   {m.community.city ?? 'Lieu non précisé'}
                 </p>
               </Link>

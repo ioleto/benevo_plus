@@ -15,6 +15,7 @@ import ConfirmSubmitButton from '@/components/ConfirmSubmitButton';
 import { Field } from '@/components/Field';
 import { noticeFrom } from '@/lib/messages';
 import { Notice } from '@/components/Notice';
+import { MEMBER_ROLE_LABELS } from '@/lib/roles';
 
 export default async function CommunitySettings({
   params,
@@ -107,7 +108,7 @@ export default async function CommunitySettings({
             <span>
               {m.user.name || m.user.email || 'Membre'}{' '}
               <small className="text-black/60">
-                · {m.role}
+                · {MEMBER_ROLE_LABELS[m.role]}
                 {!m.approved && ' · demande en attente'}
               </small>
             </span>
@@ -126,7 +127,7 @@ export default async function CommunitySettings({
                   )}
                 >
                   <button className="btn text-xs">
-                    {m.role === 'MANAGER' ? 'Retirer admin' : 'Promouvoir admin'}
+                    {m.role === 'MANAGER' ? 'Retirer le rôle de responsable' : 'Nommer responsable'}
                   </button>
                 </form>
                 <form action={removeMember.bind(null, m.id)}>
