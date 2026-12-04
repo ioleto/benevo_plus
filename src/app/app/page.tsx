@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/session';
-import { swipe } from '@/server/actions';
-import { FEED_MAX, FEED_PAGE, feedLimit, feedNeeds } from '@/lib/feed';
+import { swipe, unskip } from '@/server/actions';
+import { FEED_MAX, FEED_PAGE, feedLimit, feedNeeds, skippedCount } from '@/lib/feed';
+import { prisma } from '@/lib/prisma';
+import { Toast } from '@/components/Toast';
 import { formatCardDateTime } from '@/lib/dates';
 import { noticeFrom } from '@/lib/messages';
 import { Notice } from '@/components/Notice';
@@ -17,7 +19,7 @@ const recurrenceLabels: Record<string, string> = {
 export default async function AppHome({
   searchParams,
 }: {
-  searchParams?: Promise<{ n?: string; erreur?: string; ok?: string }>;
+  searchParams?: Promise<{ n?: string; erreur?: string; ok?: string; passe?: string }>;
 }) {
   const params = await searchParams;
   const notice = noticeFrom(params);
@@ -25,6 +27,14 @@ export default async function AppHome({
   const limit = feedLimit(params?.n);
   const now = new Date();
   const { needs, hasMore } = await feedNeeds(user.id, limit, now);
+  const skipped = await skippedCount(user.id, now);
+  // Mission tout juste passée : proposée à l'annulation tant que le « Passer » existe.
+  const justSkipped = params?.passe
+    ? await prisma.swipe.findUnique({
+        where: { userId_needId: { userId: user.id, needId: params.passe } },
+        select: { direction: true, need: { select: { id: true, title: true } } },
+      })
+    : null;
 
   return (
     <div className="space-y-7">
@@ -40,11 +50,33 @@ export default async function AppHome({
             Des missions près de chez vous, à votre rythme.
           </p>
         </div>
-        <Link href="/app/besoins/nouveau" className="btn-primary">
-          Publier un besoin
-        </Link>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {skipped > 0 && (
+            <Link href="/app/missions-passees" className="cible text-sm underline">
+              Missions passées ({skipped})
+            </Link>
+          )}
+          <Link href="/app/besoins/nouveau" className="btn-primary">
+            Publier un besoin
+          </Link>
+        </div>
       </div>
       <Notice notice={notice} floating />
+      {justSkipped?.direction === 'LEFT' && (
+        <Toast>
+          <div
+            role="status"
+            className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 pr-12 text-sm"
+          >
+            <p className="min-w-0 flex-1">Mission passée : « {justSkipped.need.title} ».</p>
+            <form action={unskip.bind(null, justSkipped.need.id, 'fil')}>
+              <button className="btn min-h-11 border border-slate-300 px-4 py-2 text-[#14213d] hover:bg-slate-50">
+                Annuler
+              </button>
+            </form>
+          </div>
+        </Toast>
+      )}
       {needs.length === 0 ? (
         <div className="card py-12 text-center">
           <p className="text-4xl" aria-hidden="true">
