@@ -1,10 +1,16 @@
 import { createNeed } from '@/server/actions';
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
-import { CATEGORIES } from '@/lib/validation';
+import { CATEGORIES, needFormErrorMessage } from '@/lib/validation';
+import { FormError } from '@/components/FormError';
 import { PointsSelect } from '@/components/PointsSelect';
-export default async function NouveauBesoin() {
+export default async function NouveauBesoin({
+  searchParams,
+}: {
+  searchParams?: Promise<{ erreur?: string; detail?: string }>;
+}) {
   const u = await requireUser();
+  const error = needFormErrorMessage((await searchParams) ?? {});
   const ms = await prisma.membership.findMany({
     where: { userId: u.id, approved: true },
     include: { community: true },
@@ -15,6 +21,7 @@ export default async function NouveauBesoin() {
       <p className="mt-2 text-black/60">
         Les besoins communautaires d’un membre sont soumis à validation.
       </p>
+      <FormError message={error} />
       <form action={createNeed} className="card mt-6 space-y-4">
         <input
           name="title"
