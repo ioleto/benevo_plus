@@ -71,9 +71,9 @@ describe('fil : missions passées', () => {
     expect(await canCommitToNeed(viewer, await access(future))).toBe(true);
     expect(await canViewNeed(viewer, await access(past))).toBe(true);
 
-    await quiet(as(viewer, () => swipe(past, 'RIGHT')));
+    await quiet(as(viewer, () => swipe(past, 'RIGHT', 'fil')));
     expect(await prisma.commitment.count({ where: { needId: past } })).toBe(0);
-    await quiet(as(viewer, () => swipe(future, 'RIGHT')));
+    await quiet(as(viewer, () => swipe(future, 'RIGHT', 'fil')));
     expect(await prisma.commitment.count({ where: { needId: future } })).toBe(1);
   });
 

@@ -11,7 +11,7 @@ import {
   parseDateTimeInput,
   toDateTimeInput,
 } from '@/lib/dates';
-import { as, sentEmails } from './context';
+import { act, as, sentEmails } from './context';
 import { makeNeed, makeUser, needForm } from './fixtures';
 
 const iso = (value: string) => parseDateTimeInput(value)?.toISOString() ?? null;
@@ -140,7 +140,7 @@ describe('de la saisie à l’affichage', () => {
   it('modification : le formulaire affiche l’heure saisie, et l’enregistrer ne la décale pas', async () => {
     const user = await makeUser();
     const id = await makeNeed({ authorId: user.id });
-    await as(user, () => updateNeed(id, needForm({ startsAt: '2026-01-15T10:00' })));
+    await act(user, () => updateNeed(id, needForm({ startsAt: '2026-01-15T10:00' })));
     expect(await stored(id)).toBe('2026-01-15T09:00:00.000Z');
 
     const page = await as(user, () => ModifierBesoin({ params: Promise.resolve({ id }) }));
@@ -150,7 +150,9 @@ describe('de la saisie à l’affichage', () => {
     expect(input?.props.defaultValue).toBe('2026-01-15T10:00');
 
     // Réenregistrer le formulaire tel quel ne change pas l'heure.
-    await as(user, () => updateNeed(id, needForm({ startsAt: String(input?.props.defaultValue) })));
+    await act(user, () =>
+      updateNeed(id, needForm({ startsAt: String(input?.props.defaultValue) })),
+    );
     expect(await stored(id)).toBe('2026-01-15T09:00:00.000Z');
   });
 

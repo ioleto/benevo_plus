@@ -3,6 +3,8 @@ import { requireUser } from '@/lib/session';
 import { swipe } from '@/server/actions';
 import { FEED_MAX, FEED_PAGE, feedLimit, feedNeeds } from '@/lib/feed';
 import { formatCardDateTime } from '@/lib/dates';
+import { noticeFrom } from '@/lib/messages';
+import { Notice } from '@/components/Notice';
 
 const recurrenceLabels: Record<string, string> = {
   NONE: '',
@@ -15,10 +17,12 @@ const recurrenceLabels: Record<string, string> = {
 export default async function AppHome({
   searchParams,
 }: {
-  searchParams?: Promise<{ n?: string }>;
+  searchParams?: Promise<{ n?: string; erreur?: string; ok?: string }>;
 }) {
+  const params = await searchParams;
+  const notice = noticeFrom(params);
   const user = await requireUser();
-  const limit = feedLimit((await searchParams)?.n);
+  const limit = feedLimit(params?.n);
   const now = new Date();
   const { needs, hasMore } = await feedNeeds(user.id, limit, now);
 
@@ -40,6 +44,7 @@ export default async function AppHome({
           Publier un besoin
         </Link>
       </div>
+      <Notice notice={notice} floating />
       {needs.length === 0 ? (
         <div className="card py-12 text-center">
           <p className="text-4xl" aria-hidden="true">
@@ -95,12 +100,12 @@ export default async function AppHome({
                   </span>
                 </div>
                 <div className="mt-6 flex gap-3">
-                  <form action={swipe.bind(null, n.id, 'LEFT')} className="flex-1">
+                  <form action={swipe.bind(null, n.id, 'LEFT', 'fil')} className="flex-1">
                     <button className="btn w-full border border-slate-200 text-slate-600 hover:bg-slate-50">
                       Passer
                     </button>
                   </form>
-                  <form action={swipe.bind(null, n.id, 'RIGHT')} className="flex-1">
+                  <form action={swipe.bind(null, n.id, 'RIGHT', 'fil')} className="flex-1">
                     <button className="btn-or w-full" disabled={full || started}>
                       {started ? 'Commencée' : full ? 'Complète' : 'J’aide !'}
                     </button>

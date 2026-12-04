@@ -6,7 +6,7 @@ import {
   nextOccurrenceDate,
 } from '@/lib/recurrence';
 import { createNeed, swipe } from '@/server/actions';
-import { as } from './context';
+import { act, as } from './context';
 import { addMember, makeCommunity, makeNeed, makeUser, needForm } from './fixtures';
 
 const paris = (date: Date) =>
@@ -106,7 +106,7 @@ describe('création des occurrences par le cron', () => {
     });
     expect(await prisma.commitment.count({ where: { needId: next.id } })).toBe(0);
     // On peut s'y inscrire à l'avance.
-    await as(volunteer, () => swipe(next.id, 'RIGHT'));
+    await act(volunteer, () => swipe(next.id, 'RIGHT', 'fil'));
     expect(await prisma.commitment.count({ where: { needId: next.id } })).toBe(1);
   });
 
