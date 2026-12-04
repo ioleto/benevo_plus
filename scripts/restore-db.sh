@@ -45,8 +45,15 @@ docker exec -i "$db" pg_restore --list <"$file" >/dev/null 2>&1 || {
 }
 
 echo "Sauvegarde de l'état actuel avant restauration…"
-BACKUP_DIR=$backup_dir DB_CONTAINER=$db \
-  "$(dirname "$0")/backup-db.sh" "$backup_dir/benevo-avant-restauration-$(date -u +%Y%m%dT%H%M%SZ).dump"
+# Nom unique, même si deux restaurations ont lieu dans la même seconde.
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+safety="$backup_dir/benevo-avant-restauration-$stamp.dump"
+n=1
+while [ -e "$safety" ]; do
+  n=$((n + 1))
+  safety="$backup_dir/benevo-avant-restauration-$stamp-$n.dump"
+done
+BACKUP_DIR=$backup_dir DB_CONTAINER=$db "$(dirname "$0")/backup-db.sh" "$safety"
 
 echo "Restauration de $file…"
 # L'archive est d'abord convertie en SQL : si elle est corrompue, on s'arrête avant de toucher

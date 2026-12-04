@@ -77,9 +77,20 @@ if CONFIRM_RESTORE=YES restore "$file" >"$work/restore.log" 2>&1; then ok "resta
 safety=$(ls "$work"/backups/benevo-avant-restauration-*.dump 2>/dev/null | head -n 1 || true)
 if [ -n "$safety" ] && [ -s "$safety" ]; then ok "état précédent sauvegardé avant restauration"; else ko "pas de sauvegarde de sécurité"; fi
 
-# 5. La sauvegarde de sécurité contient bien l'état modifié.
-CONFIRM_RESTORE=YES restore "$safety" >/dev/null 2>&1
+# 5. La sauvegarde de sécurité contient bien l'état modifié. L'horloge est figée pour que les
+#    restaurations suivantes aient lieu « dans la même seconde ».
+mkdir -p "$work/bin"
+printf '#!/bin/sh\necho 20270101T000000Z\n' >"$work/bin/date"
+chmod +x "$work/bin/date"
+frozen_restore() { (PATH="$work/bin:$PATH" CONFIRM_RESTORE=YES restore "$1") >"$work/restore.log" 2>&1; }
+if frozen_restore "$safety"; then ok "restauration de la sauvegarde de sécurité"; else ko "restauration de la sauvegarde de sécurité : $(cat "$work/restore.log")"; fi
 [ "$(state)" = "$modified" ] && ok "retour à l'état précédent possible" || ko "sauvegarde de sécurité : $(state)"
+
+# 6. Une seconde restauration dans la même seconde ne bute pas sur le nom de la sauvegarde de sécurité.
+if frozen_restore "$file"; then ok "deux restaurations dans la même seconde"; else ko "deux restaurations dans la même seconde : $(cat "$work/restore.log")"; fi
+[ "$(state)" = "n1=Installer la salle,n2=Kermesse" ] && ok "données restaurées à nouveau" || ko "données : $(state)"
+[ "$(ls "$work"/backups/benevo-avant-restauration-20270101T000000Z*.dump | wc -l)" -eq 2 ] \
+  && ok "deux sauvegardes de sécurité distinctes" || ko "sauvegardes de sécurité : $(ls "$work"/backups)"
 
 [ "$failures" -eq 0 ] && echo "Tout est OK" || echo "$failures échec(s)"
 exit "$failures"
