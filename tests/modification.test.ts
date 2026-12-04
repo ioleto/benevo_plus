@@ -178,7 +178,9 @@ describe('e-mail à l’auteur', () => {
     const manager = await makeUser();
     await addMember(manager.id, c, 'MANAGER');
     await as(author, () => updateNeed(id, needForm()));
-    await as(manager, () => updateNeed(id, needForm({ points: '15' })));
+    await expect(as(manager, () => updateNeed(id, needForm({ points: '15' })))).rejects.toThrow(
+      'REDIRECT:',
+    );
     expect(sentEmails).toEqual([]);
   });
 
