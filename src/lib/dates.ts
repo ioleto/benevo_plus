@@ -116,3 +116,24 @@ export function formatDate(date: Date) {
 export function formatCalendarDate(date: Date) {
   return date.toLocaleDateString('fr-FR', { timeZone: 'UTC' });
 }
+
+/**
+ * Date courte pour une carte : « mer. 9 déc. à 18:00 », avec l'année si ce n'est pas
+ * l'année en cours (à Paris).
+ */
+export function formatCardDateTime(date: Date, now = new Date()) {
+  const sameYear = partsIn(date).year === partsIn(now).year;
+  const day = date.toLocaleDateString('fr-FR', {
+    timeZone: TIME_ZONE,
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  });
+  const time = date.toLocaleTimeString('fr-FR', {
+    timeZone: TIME_ZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return `${day} à ${time}`;
+}
