@@ -43,7 +43,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </nav>
           </header>
         )}
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
+        {/* Repère « main » : fourni par chaque page publique, ou par le layout de /app (un seul par page). */}
+        <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</div>
         <footer className="border-t border-black/10 py-4 text-center text-xs text-black/60">
           <div className="flex flex-wrap justify-center gap-x-4">
             <Link href="/mentions-legales" className="cible">

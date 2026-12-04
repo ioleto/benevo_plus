@@ -64,20 +64,38 @@ async function isCommitted(userId: string, needId: string) {
   return Boolean(commitment);
 }
 
-/** Un utilisateur peut-il s'engager sur ce besoin (hors question des places) ? */
-export async function canCommitToNeed(user: Viewer, need: NeedForAccess) {
-  if (need.status !== 'PUBLISHED' || need.authorId === user.id) return false;
+/** Besoin pas encore commencé (ou sans date) : on peut encore s'y engager. */
+export function notStartedWhere(now = new Date()): Prisma.NeedWhereInput {
+  return { OR: [{ startsAt: null }, { startsAt: { gt: now } }] };
+}
+
+/** Besoin publié et visible pour cet utilisateur (public, ou dans une de ses communautés). */
+async function isVisiblePublished(
+  user: Viewer,
+  need: NeedForAccess,
+  extra?: Prisma.NeedWhereInput,
+) {
+  if (need.status !== 'PUBLISHED') return false;
   const visible = await prisma.need.count({
-    where: { id: need.id, ...visiblePublishedNeedsWhere(user.id) },
+    where: { id: need.id, AND: [visiblePublishedNeedsWhere(user.id), extra ?? {}] },
   });
   return visible > 0;
 }
 
-/** Un utilisateur peut-il consulter la fiche de ce besoin ? */
+/**
+ * Un utilisateur peut-il s'engager sur ce besoin (hors question des places) ?
+ * Pas sur le sien, et plus une fois la date passée.
+ */
+export async function canCommitToNeed(user: Viewer, need: NeedForAccess) {
+  if (need.authorId === user.id) return false;
+  return isVisiblePublished(user, need, notStartedWhere());
+}
+
+/** Un utilisateur peut-il consulter la fiche de ce besoin ? (même une fois la date passée) */
 export async function canViewNeed(user: Viewer, need: NeedForAccess) {
   if (await hasPrivilegedAccess(user, need)) return true;
   if (await isCommitted(user.id, need.id)) return true;
-  return canCommitToNeed(user, need);
+  return isVisiblePublished(user, need);
 }
 
 /** Un utilisateur peut-il lire et écrire dans la discussion de ce besoin ? */

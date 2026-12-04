@@ -78,8 +78,8 @@ export default function CityAutocomplete({
   };
   return (
     <div className="relative">
-      <label htmlFor={listId} className="sr-only">
-        Ville
+      <label htmlFor={listId} className="mb-1 block text-sm font-semibold">
+        Ville <span className="font-normal text-black/60">(facultatif)</span>
       </label>
       <input
         id={listId}
@@ -99,7 +99,7 @@ export default function CityAutocomplete({
       <input type="hidden" name="latitude" value={coordinates.latitude ?? ''} />
       <input type="hidden" name="longitude" value={coordinates.longitude ?? ''} />
       {loading && (
-        <span className="absolute right-3 top-3 text-xs text-black/50" aria-live="polite">
+        <span className="absolute bottom-3 right-3 text-xs text-black/60" aria-live="polite">
           Recherche…
         </span>
       )}

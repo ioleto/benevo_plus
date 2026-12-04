@@ -5,6 +5,8 @@ import { requireUser } from '@/lib/session';
 import { formatCalendarDate, formatDateTime } from '@/lib/dates';
 import { canCommitToNeed, canDiscussNeed, canEditNeed, canViewNeed } from '@/lib/access';
 import { sendMessage, swipe } from '@/server/actions';
+import { noticeFrom } from '@/lib/messages';
+import { Notice } from '@/components/Notice';
 const labels: Record<string, string> = {
   NONE: '',
   DAILY: 'Chaque jour',
@@ -18,8 +20,15 @@ const statusLabels: Record<string, string> = {
   DONE: 'Mission terminée',
   CANCELLED: 'Mission annulée',
 };
-export default async function Mission({ params }: { params: Promise<{ id: string }> }) {
+export default async function Mission({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<{ erreur?: string; ok?: string }>;
+}) {
   const { id } = await params;
+  const notice = noticeFrom(await searchParams);
   const user = await requireUser();
   const access = await prisma.need.findUnique({
     where: { id },
@@ -50,16 +59,20 @@ export default async function Mission({ params }: { params: Promise<{ id: string
   const alreadyCommitted = n.commitments.some((c) => c.userId === user.id);
   const canCommit = !alreadyCommitted && (await canCommitToNeed(user, access));
   const full = n.commitments.length >= n.slots;
+  const past = n.startsAt !== null && n.startsAt <= new Date();
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <Link href="/app" className="cible text-sm underline">
         ← Retour
       </Link>
+      <Notice notice={notice} />
       <article className="card">
         <div className="flex justify-between">
           <span className="rounded-full bg-[#fbf7ef] px-3 py-1 text-xs">{n.category}</span>
           {n.status !== 'PUBLISHED' ? (
             <b className="text-black/60">{statusLabels[n.status] ?? n.status}</b>
+          ) : past ? (
+            <b className="text-black/60">Date dépassée</b>
           ) : (
             full && <b className="text-red-700">Mission complète</b>
           )}
@@ -78,7 +91,7 @@ export default async function Mission({ params }: { params: Promise<{ id: string
           {n.city ?? 'À proximité'} · +{n.points} pts
         </p>
         {n.recurrence !== 'NONE' && (
-          <p className="text-sm text-[#c9a227]">
+          <p className="text-sm text-or-texte">
             {labels[n.recurrence]}
             {n.recurrenceEnd ? ` jusqu’au ${formatCalendarDate(n.recurrenceEnd)}` : ''}
           </p>
@@ -89,7 +102,7 @@ export default async function Mission({ params }: { params: Promise<{ id: string
           </Link>
         )}
         {!full && canCommit && (
-          <form action={swipe.bind(null, n.id, 'RIGHT')} className="mt-5">
+          <form action={swipe.bind(null, n.id, 'RIGHT', 'fiche')} className="mt-5">
             <button className="btn-or">J’aide !</button>
           </form>
         )}
@@ -104,7 +117,7 @@ export default async function Mission({ params }: { params: Promise<{ id: string
           </div>
           <div className="mt-4 space-y-3">
             {messages.length === 0 ? (
-              <p className="text-sm text-black/50">Aucun message pour le moment.</p>
+              <p className="text-sm text-black/60">Aucun message pour le moment.</p>
             ) : (
               messages.map((m) => (
                 <div key={m.id} className="rounded-xl bg-[#fbf7ef] p-3">
@@ -115,7 +128,11 @@ export default async function Mission({ params }: { params: Promise<{ id: string
             )}
           </div>
           <form action={sendMessage.bind(null, n.id)} className="mt-4 flex gap-2">
+            <label htmlFor="message" className="sr-only">
+              Votre message
+            </label>
             <input
+              id="message"
               name="content"
               maxLength={2000}
               required

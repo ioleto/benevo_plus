@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { updateNeed } from '@/server/actions';
 import ModifierBesoin from '@/app/app/besoins/[id]/modifier/page';
 import Mission from '@/app/app/besoins/[id]/page';
-import { as, sentEmails, type TestUser } from './context';
+import { act, as, sentEmails, type TestUser } from './context';
 import { addMember, makeCommunity, makeNeed, makeUser, needForm } from './fixtures';
 
 const needOf = (id: string) => prisma.need.findUniqueOrThrow({ where: { id } });
@@ -48,7 +48,7 @@ describe('qui peut modifier un besoin', () => {
       [manager, 'Par le responsable'],
       [admin, 'Par l’admin'],
     ] as const) {
-      await as(who, () => updateNeed(id, needForm({ title })));
+      await act(who, () => updateNeed(id, needForm({ title })));
       expect((await needOf(id)).title).toBe(title);
     }
   });
@@ -63,7 +63,7 @@ describe('qui peut modifier un besoin', () => {
     await addMember(pendingManager.id, c, 'MANAGER', false);
     await addMember(otherManager.id, await makeCommunity(), 'OWNER');
     for (const who of [member, pendingManager, otherManager, stranger]) {
-      await as(who, () => updateNeed(id, needForm({ title: 'Piratage' })));
+      await act(who, () => updateNeed(id, needForm({ title: 'Piratage' })));
       await expect(
         as(who, () => ModifierBesoin({ params: Promise.resolve({ id }) })),
       ).rejects.toThrow('NOT_FOUND');
@@ -78,9 +78,9 @@ describe('qui peut modifier un besoin', () => {
     const manager = await makeUser();
     await addMember(manager.id, await makeCommunity(), 'OWNER');
     const id = await makeNeed({ authorId: author.id });
-    await as(manager, () => updateNeed(id, needForm({ title: 'Piratage' })));
+    await act(manager, () => updateNeed(id, needForm({ title: 'Piratage' })));
     expect((await needOf(id)).title).not.toBe('Piratage');
-    await as(admin, () => updateNeed(id, needForm({ title: 'Par l’admin' })));
+    await act(admin, () => updateNeed(id, needForm({ title: 'Par l’admin' })));
     expect(await needOf(id)).toMatchObject({ title: 'Par l’admin', status: 'PUBLISHED' });
   });
 
@@ -104,15 +104,15 @@ describe('statut après modification', () => {
     const admin = await makeUser({ role: 'ADMIN' });
     await addMember(manager.id, c, 'MANAGER');
     await prisma.need.update({ where: { id }, data: { reviewedById: manager.id } });
-    await as(manager, () => updateNeed(id, needForm({ title: 'Corrigé' })));
+    await act(manager, () => updateNeed(id, needForm({ title: 'Corrigé' })));
     expect(await needOf(id)).toMatchObject({ status: 'PUBLISHED', reviewedById: manager.id });
-    await as(admin, () => updateNeed(id, needForm({ title: 'Corrigé encore' })));
+    await act(admin, () => updateNeed(id, needForm({ title: 'Corrigé encore' })));
     expect(await needOf(id)).toMatchObject({ status: 'PUBLISHED', reviewedById: manager.id });
   });
 
   it('publié : repasse en validation si l’auteur, simple membre, modifie', async () => {
     const { author, id } = await setup();
-    await as(author, () => updateNeed(id, needForm()));
+    await act(author, () => updateNeed(id, needForm()));
     expect((await needOf(id)).status).toBe('PENDING');
   });
 
@@ -122,7 +122,7 @@ describe('statut après modification', () => {
     for (const who of [admin, manager]) {
       const { c, id } = await setup('REJECTED');
       await addMember(manager.id, c, 'MANAGER');
-      await as(who, () => updateNeed(id, needForm()));
+      await act(who, () => updateNeed(id, needForm()));
       expect(await needOf(id)).toMatchObject({ status: 'PENDING', reviewedById: null });
     }
   });
@@ -155,7 +155,7 @@ describe('e-mail à l’auteur', () => {
     const { author, c, id } = await setup();
     const manager = await makeUser();
     await addMember(manager.id, c, 'MANAGER');
-    await as(manager, () => updateNeed(id, needForm({ title: 'Corrigé' })));
+    await act(manager, () => updateNeed(id, needForm({ title: 'Corrigé' })));
     const [mail, ...others] = mailsTo(author);
     expect(others).toEqual([]);
     expect(mail.subject).toBe('Votre besoin « Corrigé » a été modifié');
@@ -169,7 +169,7 @@ describe('e-mail à l’auteur', () => {
   it('précise quand le besoin repart en validation', async () => {
     const { author, id } = await setup('REJECTED');
     const admin = await makeUser({ role: 'ADMIN' });
-    await as(admin, () => updateNeed(id, needForm()));
+    await act(admin, () => updateNeed(id, needForm()));
     expect(mailsTo(author)[0].text).toContain('de nouveau soumis à la validation');
   });
 
@@ -177,7 +177,7 @@ describe('e-mail à l’auteur', () => {
     const { author, c, id } = await setup();
     const manager = await makeUser();
     await addMember(manager.id, c, 'MANAGER');
-    await as(author, () => updateNeed(id, needForm()));
+    await act(author, () => updateNeed(id, needForm()));
     await expect(as(manager, () => updateNeed(id, needForm({ points: '15' })))).rejects.toThrow(
       'REDIRECT:',
     );
@@ -189,7 +189,7 @@ describe('e-mail à l’auteur', () => {
     const manager = await makeUser();
     await addMember(manager.id, c, 'MANAGER');
     await setToggle(false);
-    await as(manager, () => updateNeed(id, needForm()));
+    await act(manager, () => updateNeed(id, needForm()));
     expect(sentEmails).toEqual([]);
 
     await setToggle(true);
@@ -197,7 +197,7 @@ describe('e-mail à l’auteur', () => {
       where: { id: author.id },
       data: { emailNotificationsEnabled: false },
     });
-    await as(manager, () => updateNeed(id, needForm()));
+    await act(manager, () => updateNeed(id, needForm()));
     expect(sentEmails).toEqual([]);
   });
 });

@@ -4,7 +4,7 @@ export const metadata: Metadata = { title: 'Politique de confidentialité' };
 
 export default function Confidentialite() {
   return (
-    <article className="space-y-4">
+    <main className="space-y-4">
       <h1 className="text-3xl font-bold">Politique de confidentialité</h1>
       <h2 className="text-xl font-semibold">Responsable du traitement</h2>
       <p>Eloi TOURANGIN (Ioleto), 5 rue Principale, 49370 La Pouëze — contact@ioleto.fr.</p>
@@ -41,6 +41,6 @@ export default function Confidentialite() {
       </p>
       <h2 className="text-xl font-semibold">Hébergement</h2>
       <p>Les données sont hébergées en France sur les serveurs de l’éditeur.</p>
-    </article>
+    </main>
   );
 }

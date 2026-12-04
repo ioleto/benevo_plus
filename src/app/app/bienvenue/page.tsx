@@ -1,15 +1,23 @@
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
 import { acceptTerms } from '@/server/actions';
-export default async function Bienvenue() {
+import { noticeFrom } from '@/lib/messages';
+import { Notice } from '@/components/Notice';
+export default async function Bienvenue({
+  searchParams,
+}: {
+  searchParams?: Promise<{ erreur?: string; ok?: string }>;
+}) {
+  const notice = noticeFrom(await searchParams);
   const session = await auth();
   if (!session?.user) redirect('/connexion');
   return (
     <div className="mx-auto max-w-xl">
       <div className="card">
-        <p className="text-sm uppercase tracking-[.2em] text-[#c9a227]">Avant de commencer</p>
+        <p className="text-sm uppercase tracking-[.2em] text-or-texte">Avant de commencer</p>
         <h1 className="mt-2 text-3xl font-bold">Bienvenue dans Bénévo+</h1>
         <p className="mt-3 text-black/70">Une plateforme locale pour s’entraider avec confiance.</p>
+        <Notice notice={notice} />
         <form action={acceptTerms} className="mt-6 space-y-4">
           <label className="flex gap-3">
             <input required type="checkbox" name="terms" />
