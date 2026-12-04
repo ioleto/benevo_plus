@@ -3,24 +3,27 @@
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/admin';
-import { getSmtpConfig, saveSmtpConfig, sendEmail, smtpConfigFromForm } from '@/lib/email';
+import { sendEmail } from '@/lib/email';
+import {
+  NOTIFICATIONS,
+  saveNotificationSettings,
+  type NotificationSettings,
+} from '@/lib/notifications';
 
+/**
+ * Enregistre les interrupteurs de notification. Une case décochée est absente du formulaire :
+ * chaque réglage est donc lu explicitement (absent = désactivé). La configuration SMTP a son
+ * propre formulaire et n'est pas touchée ici.
+ */
 export async function saveSettings(formData: FormData) {
   await requireAdmin();
-  const current = await getSmtpConfig();
-  const config = smtpConfigFromForm(Object.fromEntries(formData.entries()), current || undefined);
-  await saveSmtpConfig(config);
-
-  for (const [key, value] of formData.entries()) {
-    if (key.startsWith('smtp_')) continue;
-    const jsonValue = value === 'on' ? true : String(value);
-    await prisma.setting.upsert({
-      where: { key },
-      update: { value: jsonValue },
-      create: { key, value: jsonValue },
-    });
-  }
-
+  const settings = Object.fromEntries(
+    ['emailEnabled', ...NOTIFICATIONS.map((n) => n.key)].map((key) => [
+      key,
+      formData.get(key) === 'on',
+    ]),
+  ) as NotificationSettings;
+  await saveNotificationSettings(settings);
   revalidatePath('/app/admin');
 }
 
