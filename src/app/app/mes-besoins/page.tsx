@@ -3,7 +3,14 @@ import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/session';
 import { CloseNeedButton } from '@/components/CloseNeedButton';
 import { NeedParticipants } from '@/components/NeedParticipants';
-export default async function MesBesoins() {
+import { noticeFrom } from '@/lib/messages';
+import { Notice } from '@/components/Notice';
+export default async function MesBesoins({
+  searchParams,
+}: {
+  searchParams?: Promise<{ erreur?: string; ok?: string }>;
+}) {
+  const notice = noticeFrom(await searchParams);
   const u = await requireUser();
   const needs = await prisma.need.findMany({
     where: { authorId: u.id },
@@ -20,6 +27,7 @@ export default async function MesBesoins() {
   return (
     <div className="space-y-5">
       <h1 className="text-3xl font-bold">Mes besoins</h1>
+      <Notice notice={notice} />
       {needs.length === 0 ? (
         <div className="card">Vous n’avez encore publié aucun besoin.</div>
       ) : (

@@ -12,9 +12,18 @@ import {
 } from '@/server/actions';
 import CityAutocomplete from '@/components/CityAutocomplete';
 import ConfirmSubmitButton from '@/components/ConfirmSubmitButton';
+import { noticeFrom } from '@/lib/messages';
+import { Notice } from '@/components/Notice';
 
-export default async function CommunitySettings({ params }: { params: Promise<{ id: string }> }) {
+export default async function CommunitySettings({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<{ erreur?: string; ok?: string }>;
+}) {
   const { id } = await params;
+  const notice = noticeFrom(await searchParams);
   const user = await requireUser();
   const community = await prisma.community.findUnique({
     where: { id },
@@ -32,6 +41,7 @@ export default async function CommunitySettings({ params }: { params: Promise<{ 
           ← Retour à la communauté
         </Link>
         <h1 className="mt-2 text-3xl font-bold">Paramètres de {community.name}</h1>
+        <Notice notice={notice} />
       </div>
       <form action={updateCommunity.bind(null, id)} className="card space-y-4">
         <h2 className="text-xl font-bold">Informations et règles</h2>

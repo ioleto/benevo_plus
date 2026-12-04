@@ -80,6 +80,8 @@ export const NEED_FORM_ERRORS: Record<string, string> = {
   'debut-requis': 'Un besoin récurrent doit avoir une date de début.',
   'fin-invalide': 'La date de fin de la récurrence n’est pas une date valide.',
   'fin-avant-debut': 'La fin de la récurrence ne peut pas précéder la date de début.',
+  communaute:
+    'Vous ne pouvez publier que dans une communauté dont vous êtes membre (adhésion validée).',
 };
 
 /** Code de la première erreur d'un formulaire de besoin, pour l'URL de retour. */

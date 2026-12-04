@@ -4,8 +4,15 @@ import { requireUser } from '@/lib/session';
 import { createCommunity, joinCommunity } from '@/server/actions';
 import CommunityExplorer from '@/components/CommunityExplorer';
 import CityAutocomplete from '@/components/CityAutocomplete';
+import { noticeFrom } from '@/lib/messages';
+import { Notice } from '@/components/Notice';
 
-export default async function CommunitiesPage() {
+export default async function CommunitiesPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ erreur?: string; ok?: string }>;
+}) {
+  const notice = noticeFrom(await searchParams);
   const user = await requireUser();
   const memberships = await prisma.membership.findMany({
     where: { userId: user.id },
@@ -48,6 +55,7 @@ export default async function CommunitiesPage() {
         <p className="mt-2 max-w-2xl text-black/70">
           Trouvez une communauté publique près de chez vous, ou créez la vôtre.
         </p>
+        <Notice notice={notice} />
       </header>
       {memberships.length > 0 && (
         <section>
