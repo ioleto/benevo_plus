@@ -41,7 +41,7 @@ export default async function CommunitiesPage() {
     isMember: memberIds.has(community.id),
   }));
   return (
-    <main className="space-y-8">
+    <div className="space-y-8">
       <header>
         <p className="text-sm font-semibold uppercase tracking-wide text-[#c9a227]">Explorer</p>
         <h1 className="mt-1 text-3xl font-extrabold text-[#14213d]">Communautés</h1>
@@ -89,6 +89,6 @@ export default async function CommunitiesPage() {
           <button className="btn-or">Créer</button>
         </form>
       </section>
-    </main>
+    </div>
   );
 }
