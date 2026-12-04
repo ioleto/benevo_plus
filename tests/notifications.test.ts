@@ -7,7 +7,7 @@ import { approveMember, reviewNeed, swipe, withdraw } from '@/server/actions';
 import { POST as cron } from '@/app/api/cron/reminders/route';
 import { getSmtpConfig, saveSmtpConfig } from '@/lib/email';
 import { NOTIFICATIONS, getNotificationSettings, type NotificationKey } from '@/lib/notifications';
-import { as, sentEmails, type TestUser } from './context';
+import { act, as, sentEmails, type TestUser } from './context';
 import { addMember, makeCommunity, makeNeed, makeUser } from './fixtures';
 
 const ALL = ['emailEnabled', ...NOTIFICATIONS.map((n) => n.key)];
@@ -143,7 +143,7 @@ describe('interrupteurs de l’admin et préférence de l’utilisateur', () => 
     const author = await makeUser();
     const volunteer = await makeUser();
     const needId = await makeNeed({ authorId: author.id });
-    await as(volunteer, () => swipe(needId, 'RIGHT'));
+    await act(volunteer, () => swipe(needId, 'RIGHT', 'fil'));
     expect(sentEmails).toEqual([]);
   });
 

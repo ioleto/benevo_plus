@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { prisma } from '@/lib/prisma';
 import { confirmCommitment, createNeed, updateNeed } from '@/server/actions';
-import { as } from './context';
+import { act, as } from './context';
 import { makeNeed, makeUser, needForm } from './fixtures';
 
 const created = async () => prisma.need.findFirstOrThrow({ orderBy: { createdAt: 'desc' } });
@@ -38,7 +38,7 @@ describe('points d’un besoin', () => {
   it('l’auteur peut changer les points ; une valeur invalide ne modifie rien', async () => {
     const user = await makeUser();
     const id = await makeNeed({ authorId: user.id });
-    await as(user, () => updateNeed(id, needForm({ points: '30' })));
+    await act(user, () => updateNeed(id, needForm({ points: '30' })));
     expect((await prisma.need.findUniqueOrThrow({ where: { id } })).points).toBe(30);
     await expect(
       as(user, () => updateNeed(id, needForm({ points: '500', title: 'Autre titre' }))),
