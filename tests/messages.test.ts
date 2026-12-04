@@ -180,10 +180,10 @@ describe('« J’aide ! » : retour vers la page d’origine, avec un message', 
     );
   });
 
-  it('« Passer » revient au fil sans message', async () => {
+  it('« Passer » revient au fil, qui propose d’annuler', async () => {
     const { needId } = await setup();
     const user = await makeUser();
-    expect(await act(user, () => swipe(needId, 'LEFT', 'fil'))).toBe('/app');
+    expect(await act(user, () => swipe(needId, 'LEFT', 'fil'))).toBe(`/app?passe=${needId}`);
   });
 });
 

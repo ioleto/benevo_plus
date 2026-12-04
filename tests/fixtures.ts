@@ -61,12 +61,13 @@ export async function makeNeed(opts: {
   points?: number;
   recurrence?: Recurrence;
   recurrenceEnd?: Date | null;
+  title?: string;
 }) {
   const id = next('need');
   await prisma.need.create({
     data: {
       id,
-      title: `Besoin ${id}`,
+      title: opts.title ?? `Besoin ${id}`,
       description: 'Description de test.',
       category: 'Solidarité',
       authorId: opts.authorId,
