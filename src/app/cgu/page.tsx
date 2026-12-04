@@ -4,7 +4,7 @@ export const metadata: Metadata = { title: "Conditions générales d'utilisation
 
 export default function Cgu() {
   return (
-    <article className="space-y-4">
+    <main className="space-y-4">
       <h1 className="text-3xl font-bold">Conditions générales d’utilisation</h1>
       <p className="text-sm text-black/60">En vigueur au 7 octobre 2026.</p>
       <h2 className="text-xl font-semibold">1. Objet</h2>
@@ -38,6 +38,6 @@ export default function Cgu() {
       <p>L’utilisateur peut supprimer son compte à tout moment depuis son profil.</p>
       <h2 className="text-xl font-semibold">7. Droit applicable</h2>
       <p>Les présentes CGU sont soumises au droit français. Contact : contact@ioleto.fr.</p>
-    </article>
+    </main>
   );
 }

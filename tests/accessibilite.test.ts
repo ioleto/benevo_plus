@@ -80,7 +80,7 @@ describe('libellés des formulaires', () => {
     await addMember(owner.id, id, 'OWNER');
     const needId = await makeNeed({ authorId: owner.id });
     const pages = await as(owner, async () => [
-      await CommunitiesPage(),
+      await CommunitiesPage({}),
       await CommunitySettings({ params: Promise.resolve({ id }) }),
       await Profil(),
       await Mission({ params: Promise.resolve({ id: needId }) }),

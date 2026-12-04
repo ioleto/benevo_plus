@@ -4,7 +4,7 @@ export const metadata: Metadata = { title: 'Mentions légales' };
 
 export default function MentionsLegales() {
   return (
-    <article className="prose max-w-none space-y-4">
+    <main className="prose max-w-none space-y-4">
       <h1 className="text-3xl font-bold">Mentions légales</h1>
       <h2 className="text-xl font-semibold">Éditeur</h2>
       <p>
@@ -30,6 +30,6 @@ export default function MentionsLegales() {
         Les éléments du site (marque, logo, textes, code) sont la propriété de l’éditeur. Les
         contenus publiés par les utilisateurs restent sous leur responsabilité.
       </p>
-    </article>
+    </main>
   );
 }

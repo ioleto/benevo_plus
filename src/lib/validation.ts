@@ -80,6 +80,8 @@ export const NEED_FORM_ERRORS: Record<string, string> = {
   'debut-requis': 'Un besoin récurrent doit avoir une date de début.',
   'fin-invalide': 'La date de fin de la récurrence n’est pas une date valide.',
   'fin-avant-debut': 'La fin de la récurrence ne peut pas précéder la date de début.',
+  communaute:
+    'Vous ne pouvez publier que dans une communauté dont vous êtes membre (adhésion validée).',
 };
 
 /** Code de la première erreur d'un formulaire de besoin, pour l'URL de retour. */
@@ -94,18 +96,19 @@ export function needFormErrorMessage(params: { erreur?: string; detail?: string 
   if (params.erreur !== 'formulaire') return null;
   return NEED_FORM_ERRORS[params.detail ?? ''] ?? 'Le formulaire contient une erreur.';
 }
-const optionalLatitude = z
-  .preprocess(
+/**
+ * Coordonnée facultative : un champ vide (ville tapée sans choisir de suggestion) donne
+ * `undefined`. Le `.optional()` doit être à l'intérieur du preprocess : à l'extérieur, la valeur
+ * vide arrivait jusqu'à `z.coerce.number()`, qui la transformait en NaN, et le formulaire
+ * était refusé.
+ */
+const optionalCoordinate = (limit: number) =>
+  z.preprocess(
     (value) => (value === '' || value == null ? undefined : value),
-    z.coerce.number().finite().min(-90).max(90),
-  )
-  .optional();
-const optionalLongitude = z
-  .preprocess(
-    (value) => (value === '' || value == null ? undefined : value),
-    z.coerce.number().finite().min(-180).max(180),
-  )
-  .optional();
+    z.coerce.number().finite().min(-limit).max(limit).optional(),
+  );
+const optionalLatitude = optionalCoordinate(90);
+const optionalLongitude = optionalCoordinate(180);
 export const communitySchema = z.object({
   name: z.string().trim().min(3).max(100),
   description: z.string().trim().max(1000).optional().or(z.literal('')),

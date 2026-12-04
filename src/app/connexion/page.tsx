@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Connexion' };
 
 export default function Connexion() {
   return (
-    <div className="mx-auto max-w-sm py-10">
+    <main className="mx-auto max-w-sm py-10">
       <div className="card text-center">
         <h1 className="text-2xl font-bold">Bienvenue sur Bénévo+</h1>
         <p className="mt-2 text-sm text-black/70">
@@ -35,6 +35,6 @@ export default function Connexion() {
           .
         </p>
       </div>
-    </div>
+    </main>
   );
 }

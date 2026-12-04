@@ -18,7 +18,7 @@ const etapes = [
 
 export default function Accueil() {
   return (
-    <div className="space-y-12">
+    <main className="space-y-12">
       <section className="rounded-2xl border border-[#c9a227]/30 bg-[#14213d] px-6 py-5 text-center text-white shadow-sm sm:px-10">
         <p className="text-2xl font-extrabold tracking-tight sm:text-3xl">
           {/* Doré clair sur fond nuit : contraste suffisant (7:1). */}
@@ -55,6 +55,6 @@ export default function Accueil() {
           </div>
         ))}
       </section>
-    </div>
+    </main>
   );
 }
