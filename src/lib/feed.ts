@@ -33,19 +33,14 @@ async function finishedSeriesIds(now: Date) {
 }
 
 /**
- * Missions du fil : visibles, ni les siennes ni déjà vues, et pas encore commencées.
- * - mission sans date : toujours visible ;
- * - série récurrente : ne disparaît jamais tant qu'elle continue. La date commencée reste
- *   affichée jusqu'à ce que le cron crée la suivante (quelques minutes au plus).
- * Ordre : sans date d'abord (les plus récentes en premier), puis par date, la plus proche
- * en premier.
+ * Missions proposables : visibles, pas les siennes, et pas encore commencées (voir feedNeeds).
  */
-export async function feedNeeds(userId: string, limit = FEED_PAGE, now = new Date()) {
+async function availableNeedsWhere(userId: string, now: Date): Promise<Prisma.NeedWhereInput> {
   const finished = await finishedSeriesIds(now);
-  const where: Prisma.NeedWhereInput = {
+  return {
     AND: [
       visiblePublishedNeedsWhere(userId),
-      { authorId: { not: userId }, swipes: { none: { userId } } },
+      { authorId: { not: userId } },
       {
         OR: [
           { startsAt: null },
@@ -55,6 +50,20 @@ export async function feedNeeds(userId: string, limit = FEED_PAGE, now = new Dat
       },
     ],
   };
+}
+
+/**
+ * Missions du fil : visibles, ni les siennes ni déjà vues, et pas encore commencées.
+ * - mission sans date : toujours visible ;
+ * - série récurrente : ne disparaît jamais tant qu'elle continue. La date commencée reste
+ *   affichée jusqu'à ce que le cron crée la suivante (quelques minutes au plus).
+ * Ordre : sans date d'abord (les plus récentes en premier), puis par date, la plus proche
+ * en premier.
+ */
+export async function feedNeeds(userId: string, limit = FEED_PAGE, now = new Date()) {
+  const where: Prisma.NeedWhereInput = {
+    AND: [await availableNeedsWhere(userId, now), { swipes: { none: { userId } } }],
+  };
   const needs = await prisma.need.findMany({
     where,
     include: { community: true, commitments: true },
@@ -62,6 +71,38 @@ export async function feedNeeds(userId: string, limit = FEED_PAGE, now = new Dat
     take: limit + 1,
   });
   return { needs: needs.slice(0, limit), hasMore: needs.length > limit };
+}
+
+/**
+ * « Missions passées » : celles que la personne a passées et qu'elle peut encore remettre
+ * dans son fil (toujours proposables). « Passer » est définitif, sans expiration : une
+ * mission passée ne revient que si on la remet. Les plus récemment passées d'abord.
+ */
+export async function skippedNeeds(userId: string, now = new Date()) {
+  const needs = await prisma.need.findMany({
+    where: {
+      AND: [
+        await availableNeedsWhere(userId, now),
+        { swipes: { some: { userId, direction: 'LEFT' } } },
+      ],
+    },
+    include: { community: true, swipes: { where: { userId }, select: { createdAt: true } } },
+    take: FEED_MAX,
+  });
+  const skippedAt = (need: (typeof needs)[number]) => need.swipes[0]?.createdAt.getTime() ?? 0;
+  return needs.sort((a, b) => skippedAt(b) - skippedAt(a));
+}
+
+/** Nombre de missions passées encore récupérables (lien depuis le fil). */
+export async function skippedCount(userId: string, now = new Date()) {
+  return prisma.need.count({
+    where: {
+      AND: [
+        await availableNeedsWhere(userId, now),
+        { swipes: { some: { userId, direction: 'LEFT' } } },
+      ],
+    },
+  });
 }
 
 /** Nombre de jours après sa date au bout duquel le cron clôture une mission. */

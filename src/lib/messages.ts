@@ -31,6 +31,7 @@ export const SUCCES: Record<string, string> = {
   bienvenue: 'Vous avez rejoint la communauté.',
   'demande-envoyee': 'Demande envoyée : un responsable de la communauté doit la valider.',
   parametres: 'Paramètres enregistrés.',
+  remise: 'La mission est de retour dans votre fil.',
 };
 
 export type Notice = { tone: 'erreur' | 'succes'; text: string };
